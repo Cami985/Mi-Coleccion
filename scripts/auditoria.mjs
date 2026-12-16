@@ -7,7 +7,7 @@ import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
-const BASE = (process.argv[2] || "https://cami985.github.io/tcg/").replace(/\/?$/, "/");
+const BASE = (process.argv[2] || "https://cami985.github.io/tcg/").replace(/\/?$/, "/").toLowerCase();
 const errores = [], avisos = [], ok = [];
 
 // 1. Code: every JS file must parse, the Python scripts must compile.
@@ -68,7 +68,7 @@ async function revisar(ruta, { movil = false, esperaUrl } = {}) {
     const rotas = await page.$$eval("img", imgs => imgs.filter(i => i.complete && i.naturalWidth === 0 && i.src).map(i => i.src));
     const ancho = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     // 404 responses are expected for the 404 page and for the /tcg/<user> redirect.
-    const reales = fallidas.filter(u => !(u.startsWith(BASE + ruta) && /HTTP 404/.test(u) && ruta));
+    const reales = fallidas.filter(u => !(u.toLowerCase().startsWith(BASE + ruta) && /HTTP 404/.test(u) && ruta));
     const unicos = a => [...new Set(a)];
     // GitHub Pages answers /tcg/<user> with its 404 page, which then redirects: that 404 is expected.
     if (esperaUrl) fallos = fallos.filter(f => !/status of 404/.test(f));
