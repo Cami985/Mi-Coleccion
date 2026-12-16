@@ -215,6 +215,15 @@ dialog::backdrop{background:rgb(0 0 0/.6);-webkit-backdrop-filter:blur(6px);back
 @media(max-width:760px){.rbtag{order:1;margin-top:-10px}.art{transform:none}:root[data-game=rb] .art img{object-position:50% 44%}:root[data-game=all] .art2{clip-path:polygon(55% 0,100% 0,100% 100%,45% 100%)}:root[data-game=all] .art::after{background:linear-gradient(-80deg,transparent calc(50% - .5px),rgb(255 255 255/.7) calc(50% - .5px),rgb(255 255 255/.7) calc(50% + .5px),transparent calc(50% + .5px));transform:none}}
 .flag{position:absolute;top:7px;left:7px;z-index:1;display:block;width:24px;height:16px;border-radius:3px;overflow:hidden;box-shadow:0 0 0 1px rgb(0 0 0/.35),0 2px 6px rgb(0 0 0/.45)}.flag svg{display:block;width:100%;height:100%}
 .pill .flag{position:static;display:inline-block;width:18px;height:12px;margin-right:5px;vertical-align:-1px;box-shadow:0 0 0 1px rgb(0 0 0/.3)}
+.filt{position:relative}.filt>summary{list-style:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:999px;background:var(--card);cursor:pointer;font-weight:500}.filt>summary::-webkit-details-marker{display:none}.filt[open]>summary,.filt>summary:hover{border-color:rgb(255 255 255/.35)}
+.fcount{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--ink);color:var(--bg);font:600 12px var(--mono)}
+.fmenu{position:absolute;right:0;top:100%;z-index:8;margin-top:6px;width:min(340px,calc(100vw - 32px));max-height:min(70vh,560px);overflow:auto;background:#0f0f12;border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 60px rgb(0 0 0/.65);padding:6px}
+.fsec>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:12px 12px;border-radius:12px;cursor:pointer;font-weight:600}.fsec>summary::-webkit-details-marker{display:none}.fsec>summary:hover{background:var(--card)}
+.fsec>summary small{margin-left:auto;color:var(--mute);font-weight:400;font-size:14px;text-align:right}.fsec>summary::after{content:"";flex:none;width:7px;height:7px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:translateY(-2px) rotate(45deg);transition:transform .2s}.fsec[open]>summary::after{transform:translateY(1px) rotate(-135deg)}
+.fsec+.fsec{border-top:1px solid var(--line)}.fopts{display:grid;padding:0 6px 8px}
+.fopts button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:42px;border:0;border-radius:10px;background:none;padding:0 12px 0 20px;text-align:left;font-weight:400;color:var(--mute)}.fopts button:hover{background:var(--card);color:var(--ink)}
+.fopts button[aria-checked=true]{color:var(--ink);font-weight:600}.fopts button[aria-checked=true]::after{content:"";width:10px;height:5px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(-45deg)}
+.fopts .freset{color:var(--mute);text-decoration:underline;text-underline-offset:3px;justify-content:center;padding:0}
 /* Read-only for anyone but the owner: editing controls and the update notes are hidden (writes are owner-only anyway). */
 .ro :is(#addBtn,#camBtn,.lnk.add,.lnk.del,.lnk[data-e],.upd,#delta,.pulse,.chg){display:none!important}.ro .tile .pic{cursor:default}
 /* Account: a quiet pill top-right of the header */
@@ -256,14 +265,15 @@ dialog::backdrop{background:rgb(0 0 0/.6);-webkit-backdrop-filter:blur(6px);back
   <h2>Mis cartas</h2>
   <div class="tools">
     <input id="q" type="search" placeholder="Buscar por nombre, set o número" aria-label="Buscar">
-    <select id="sort" aria-label="Ordenar">
+    <details class="filt" id="filt"><summary><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filtros<span class="fcount" id="fCount" hidden></span></summary><div class="fmenu" id="fMenu"></div></details>
+    <div hidden><select id="sort" aria-label="Ordenar">
       <option value="val">Más valiosas</option><option value="name">Nombre A–Z</option><option value="set">Set</option><option value="new">Añadidas recientemente</option>
     </select>
     <select id="metric" aria-label="Precio de referencia">
       <option value="trend">Precio tendencia</option><option value="avg30">Media 30 días</option><option value="avg7">Media 7 días</option><option value="low">Precio desde</option><option value="tp">TCGplayer (EE. UU., en €)</option><option value="lang">Según el idioma de cada carta</option>
     </select>
     <select id="langF" aria-label="Idioma"><option value="">Todos los idiomas</option></select>
-    <button type="button" id="grpBtn" aria-pressed="false">Por sets</button>
+    <button type="button" id="grpBtn" aria-pressed="false">Por sets</button></div>
     <div class="seg" id="viewSeg" role="group" aria-label="Vista"><button type="button" data-v="list" aria-label="Vista de lista" title="Lista"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><g fill="currentColor"><rect x="2" y="3" width="3" height="3" rx="1"/><rect x="7" y="3.5" width="11" height="2" rx="1"/><rect x="2" y="8.5" width="3" height="3" rx="1"/><rect x="7" y="9" width="11" height="2" rx="1"/><rect x="2" y="14" width="3" height="3" rx="1"/><rect x="7" y="14.5" width="11" height="2" rx="1"/></g></svg></button><button type="button" data-v="grid" aria-label="Vista de fotos" title="Fotos"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><g fill="currentColor"><rect x="2" y="2" width="7" height="7" rx="1.5"/><rect x="11" y="2" width="7" height="7" rx="1.5"/><rect x="2" y="11" width="7" height="7" rx="1.5"/><rect x="11" y="11" width="7" height="7" rx="1.5"/></g></svg></button></div>
     <button type="button" id="camBtn" hidden title="Haz una foto a una carta y Claude la identifica">📷 Añadir con foto</button><input type="file" id="camIn" accept="image/*" capture="environment" hidden><button class="pri" id="addBtn">+ Añadir carta</button>
   </div>
@@ -466,10 +476,19 @@ const flagOf=l=>FLAGS[l]?'<span class="flag" title="'+esc(l)+'" aria-label="'+es
 const inLang=c=>!$('langF').value||(c.lang||'')===$('langF').value;
 function langOpts(){if(!cards.size)return;const sel=$('langF'),cur=sel.value,L=[...new Set([...cards.values()].filter(inGame).map(c=>c.lang).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
   const html='<option value="">Todos los idiomas</option>'+L.map(l=>'<option'+(l===cur?' selected':'')+'>'+esc(l)+'</option>').join('');if(sel.innerHTML!==html)sel.innerHTML=html;if(cur&&!L.includes(cur)&&cards.size)sel.value=''}
+const fOpen=new Set();
+function buildFilt(){
+  const sec=(k,t,sel)=>{const o=[...sel.options],cur=o.find(x=>x.value===sel.value)||o[0];
+    return '<details class="fsec" data-k="'+k+'"'+(fOpen.has(k)?' open':'')+'><summary>'+t+'<small>'+esc(cur?cur.textContent:'')+'</small></summary><div class="fopts" role="radiogroup">'+o.map(x=>'<button type="button" role="radio" data-s="'+k+'" data-v="'+esc(x.value)+'" aria-checked="'+(x.value===sel.value)+'">'+esc(x.textContent)+'</button>').join('')+'</div></details>'};
+  const g=!!ls.group,grp='<details class="fsec" data-k="grp"'+(fOpen.has('grp')?' open':'')+'><summary>Agrupar<small>'+(g?'Por sets':'Sin agrupar')+'</small></summary><div class="fopts" role="radiogroup"><button type="button" role="radio" data-s="grp" data-v="" aria-checked="'+!g+'">Sin agrupar</button><button type="button" role="radio" data-s="grp" data-v="1" aria-checked="'+g+'">Por sets</button></div></details>';
+  const n=($('sort').value!=='val')+($('metric').value!=='trend')+(!!$('langF').value)+g;
+  const html=sec('sort','Ordenar',$('sort'))+sec('metric','Precio',$('metric'))+sec('langF','Idioma',$('langF'))+grp+(n?'<div class="fopts"><button type="button" class="freset" data-s="reset">Quitar filtros</button></div>':'');
+  if($('fMenu').innerHTML!==html)$('fMenu').innerHTML=html;
+  $('fCount').hidden=!n;$('fCount').textContent=n}
 function rows(){return [...cards.values()].filter(inGame).filter(inLang).map(c=>{const x=pick(c),u=x?x.v:null,q=+c.qty||1;const val=u==null?null:u*q;return{c,u,q,val,s:x?x.s:null}})}
 
 function render(){
-  langOpts();
+  langOpts();buildFilt();
   const R=rows(),m=$('metric').value;
   $('metricLbl').textContent=m==='lang'?'Valor en el idioma de cada carta (CardTrader + Cardmarket)':m==='tp'?'Valor en TCGplayer, en euros (+ Cardmarket si falta)':'Valor en Cardmarket ('+MLBL[m]+')';
   const tot=R.reduce((a,r)=>a+(r.val||0),0);
@@ -687,6 +706,12 @@ $('viewSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-
 setGame(ls.game);$('gameSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(b){setGame(b.dataset.g);saveLs();render();draw()}});
 $('metric').onchange=()=>{ls.metric=$('metric').value;saveLs();render()};
 $('langF').onchange=()=>{ls.langF=$('langF').value;saveLs();render()};
+$('fMenu').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.k){if(d.open)fOpen.add(d.dataset.k);else fOpen.delete(d.dataset.k)}},true);
+$('fMenu').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;const k=b.dataset.s,v=b.dataset.v;
+  if(k==='reset'){$('sort').value='val';$('metric').value='trend';$('langF').value='';Object.assign(ls,{sort:'val',metric:'trend',langF:'',group:false});$('grpBtn').setAttribute('aria-pressed','false');saveLs();render();return}
+  if(k==='grp'){if(!!v!==!!ls.group)$('grpBtn').click();return}
+  $(k).value=v;$(k).onchange()});
+document.addEventListener('click',e=>{if($('filt').open&&e.target.isConnected&&!$('filt').contains(e.target))$('filt').open=false});
 if($('copyBtn'))$('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('promptTxt').textContent);$('copyMsg').textContent='Copiada. Pégala en un chat con Claude.'}catch(e){$('copyMsg').textContent='No se pudo copiar: selecciona el texto y cópialo.'}};
 
 render();renderStatus();
