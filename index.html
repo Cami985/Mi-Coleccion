@@ -232,7 +232,7 @@ dialog::backdrop{background:rgb(0 0 0/.6);-webkit-backdrop-filter:blur(6px);back
 .lbox .sub{margin:0 0 26px}.lbtns{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:30px}.lbtns button{flex:1 1 150px}
 button.solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .lsearch{border-top:1px solid var(--line);padding-top:22px}.lsearch h2{font-size:20px;margin:0 0 4px}.lsearch p{margin:0 0 12px;color:var(--mute);font-size:14px}
-.lrow{position:relative;display:flex;gap:8px}.lrow input{flex:1}
+.lrow{position:relative;display:flex;gap:8px}.lrow input{flex:1}.lrow input[aria-invalid=true]{border-color:var(--down)}.lsearch .umsg{min-height:1.3em;margin:8px 0 0 16px;font-size:14px;color:var(--down)}
 .who{margin:6px 0 0;font:500 13px var(--mono);color:var(--mute)}.who:empty{display:none}
 #acctBtn2.need{border-color:var(--ink);color:var(--ink)}
 #profDlg form{padding:22px;display:grid;gap:14px}#profDlg h2{margin:0}#profDlg label{display:grid;gap:6px;font-size:14px;color:var(--mute)}
@@ -254,7 +254,7 @@ button.solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}
   <p class="sub">Tu colección de cartas con su valor de mercado. Entra o crea tu cuenta para empezar la tuya.</p>
   <div class="lbtns"><button type="button" class="solid" id="lIn">Entrar</button><button type="button" id="lUp">Crear cuenta</button></div>
   <div class="lsearch"><h2>Buscar una colección</h2><p>Escribe el nombre de usuario completo de alguien para ver sus cartas.</p>
-    <form class="lrow" id="uForm" autocomplete="off"><input id="uQ" type="search" placeholder="Nombre de usuario" aria-label="Nombre de usuario" autocapitalize="none" spellcheck="false"><button type="submit">Ver</button></form></div>
+    <form class="lrow" id="uForm" autocomplete="off"><input id="uQ" type="search" placeholder="Nombre de usuario" aria-label="Nombre de usuario" autocapitalize="none" spellcheck="false"><button type="submit">Ver</button></form><p class="umsg" id="uMsg" role="alert"></p></div>
 </div></section>
 <header class="band hero"><div class="acct" id="acct"><span id="acctWho"></span><button type="button" id="acctBtn2" hidden>Perfil</button><button type="button" id="acctBtn">Entrar</button></div><div class="in hgrid">
   <div>
@@ -395,15 +395,22 @@ async function openDb(){
   else{OWNER=ME.id;slug=MYPROF&&MYPROF.slug}
   history.replaceState(null,'',BASE+(slug||''));
   const own=!!(ME&&OWNER===ME.id);document.documentElement.classList.toggle('ro',!own);
-  if(!own&&slug){byId('whoLine').textContent='Colección de @'+slug;byId('cardsH').textContent='Cartas de @'+slug;document.title='TCG · @'+slug}
+  if(!own&&slug&&OWNER){byId('whoLine').textContent='Colección de @'+slug;byId('cardsH').textContent='Cartas de @'+slug;document.title='TCG · @'+slug}
   if(!OWNER)return null;
   setInterval(()=>{if(!document.hidden)refresh()},5*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
   return DB}
 /* landing: sign-in buttons and the user search (exact name only: no suggestions) */
 function wireLanding(){const q=byId('uQ');
   byId('lIn').onclick=()=>openLogin(false);byId('lUp').onclick=()=>openLogin(true);
-  const go=v=>{v=String(v||'').trim().toLowerCase().replace(/^@/,'');if(v)location.href=BASE+encodeURIComponent(v)};
-  byId('uForm').addEventListener('submit',e=>{e.preventDefault();go(q.value)});
+  const msg=byId('uMsg'),btn=byId('uForm').querySelector('button');
+  q.addEventListener('input',()=>{msg.textContent='';q.removeAttribute('aria-invalid')});
+  // Only go to the collection if that exact user exists and is public; otherwise stay here and say so.
+  byId('uForm').addEventListener('submit',async e=>{e.preventDefault();const v=q.value.trim().toLowerCase().replace(/^@/,'');if(!v)return;
+    btn.disabled=true;msg.textContent='';
+    let u=null;try{u=SLUG_RE.test(v)?await findUser(v):null}catch(err){}
+    btn.disabled=false;
+    if(u&&u.slug)location.href=BASE+encodeURIComponent(u.slug);
+    else{msg.textContent='No se encuentra ese nombre de usuario.';q.setAttribute('aria-invalid','true');q.focus()}});
 }
 /* account dialog */
 let signup=false,openLogin=()=>{};function wireAcct(){const lm=t=>{byId('loginMsg').textContent=t};
@@ -505,7 +512,7 @@ const saveLs=()=>{try{localStorage.setItem('pkc',JSON.stringify(ls))}catch(e){}}
 $('metric').value=ls.metric||'trend';if(ls.langF)$('langF').innerHTML+='<option selected>'+esc(ls.langF)+'</option>';$('sort').value=ls.sort||'val';
 const imgOf=p=>p&&typeof p.img==='string'&&(p.img.startsWith('/_blob/')||p.img.startsWith('https://'))?p.img:null;
 const setView=v=>{ls.view=v==='grid'?'grid':'list';document.querySelectorAll('#viewSeg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===ls.view)))};setView(ls.view);
-let db=null,cards=new Map(),prices=new Map(),hist=[],status=null,loaded=false,editing=null,undo=null;
+let notFound=false,db=null,cards=new Map(),prices=new Map(),hist=[],status=null,loaded=false,editing=null,undo=null;
 
 const tpEur=p=>p&&p.tp&&p.tp.eur>0?p.tp.eur:null;
 // Referencia: Cardmarket. Si una carta no tiene precio allí, se usa CardTrader y, si tampoco, TCGplayer.
@@ -580,8 +587,9 @@ function render(){
   L.sort(s==='name'?(a,b)=>a.c.name.localeCompare(b.c.name,'es'):s==='set'?(a,b)=>(a.c.setName||'').localeCompare(b.c.setName||'','es')||String(a.c.number).localeCompare(String(b.c.number),'es',{numeric:true}):s==='new'?(a,b)=>(b.c.added||0)-(a.c.added||0):(a,b)=>nv(b.val)-nv(a.val));
   const w=$('listWrap');
   if(!loaded){return}
+  if(notFound)return;
   if(!R.length&&$('langF').value){w.innerHTML='<div class="state">No tienes cartas en '+esc($('langF').value.toLowerCase())+'.</div>';$('foot').textContent='';return}
-  if(!R.length){w.innerHTML='<div class="state">Tu carpeta está vacía. Pulsa “Añadir carta” para empezar.</div>';$('foot').textContent='';return}
+  if(!R.length){w.innerHTML='<div class="state">'+(document.documentElement.classList.contains('ro')?'Esta colección todavía no tiene cartas.':'Tu carpeta está vacía. Pulsa “Añadir carta” para empezar.')+'</div>';$('foot').textContent='';return}
   if(!L.length){w.innerHTML='<div class="state">Ninguna carta coincide con “'+esc(q)+'”.</div>';return}
   const linkOf=(c,p)=>{const pid=/^\d+$/.test(String(c.cmId??''))?c.cmId:(p&&/^\d+$/.test(String(p.pid??''))?p.pid:null);return pid?'https://www.cardmarket.com/es/Pokemon/Products?idProduct='+pid:'https://www.cardmarket.com/es/Pokemon/Products/Search?searchString='+encodeURIComponent(c.name)};
   const shops=(c,p)=>{const L=[],no=[];const lang=LNAME[c.lang]||'en '+String(c.lang).toLowerCase();
@@ -785,7 +793,7 @@ render();renderStatus();
 (async()=>{
   db=await openDb();
   if(db==='landing'){db=null;return}
-  if(!db){loaded=true;$('listWrap').innerHTML='<div class="state">No hay ninguna colección pública con ese nombre de usuario. <a href="'+esc(BASE)+'">Volver al inicio</a></div>';renderStatus();return}
+  if(!db){loaded=true;notFound=true;$('listWrap').innerHTML='<div class="state">No hay ninguna colección pública con ese nombre de usuario. <a href="'+esc(BASE)+'">Volver al inicio</a></div>';renderStatus();return}
   const timer=setTimeout(()=>{if(!loaded)$('listWrap').innerHTML='<div class="state">Tu colección tarda en llegar. Comprueba la conexión; la página seguirá intentándolo.</div>'},10000);
   const fail=e=>{clearTimeout(timer);loaded=true;$('listWrap').innerHTML='<div class="state">No se pudo leer la colección ('+esc(e&&e.code||'error')+').</div>';renderStatus()};
   db.collection('cards').onSnapshot(s=>{cards=new Map(s.docs.map(d=>[d.id,{id:d.id,...d.data()}]));if(!s.metadata.fromCache){clearTimeout(timer);loaded=true}if(loaded||s.size){loaded=true;render();renderStatus()}},fail);
