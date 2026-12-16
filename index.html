@@ -202,6 +202,18 @@ th{font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.12em;borde
 .prompt{background:#0e0e11;overflow-wrap:anywhere}
 dialog{border:1px solid var(--line);border-radius:22px;background:#0d0d10;box-shadow:0 40px 100px rgb(0 0 0/.7)}
 dialog::backdrop{background:rgb(0 0 0/.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+/* Glass dialogs (add/edit card, sign in, profile, photo): translucent panel over the blurred page */
+dialog{width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;
+  background:rgb(24 24 30/.66);-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);
+  border:1px solid rgb(255 255 255/.14);box-shadow:0 30px 90px rgb(0 0 0/.65),inset 0 1px 0 rgb(255 255 255/.08)}
+dialog::backdrop{background:rgb(0 0 0/.45);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+dialog :is(input,select,textarea),dialog .urow{background:rgb(0 0 0/.32);border-color:rgb(255 255 255/.12)}
+dialog .urow input{background:none}
+dialog .sugg{background:#121217;border-color:rgb(255 255 255/.14);box-shadow:0 16px 40px rgb(0 0 0/.6)}
+dialog .cands label{background:rgb(0 0 0/.25)}
+dialog button:not(.pri):not(.lnk){background:rgb(255 255 255/.08);border-color:rgb(255 255 255/.16)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){dialog{background:#141418}}
+@media(max-width:600px){form.f{padding:18px}}
 .f label{font-weight:500;color:var(--mute)}
 .sugg,.shops .menu{background:#0f0f12;border:1px solid var(--line)}
 .cands label:has(input:checked){border-color:#fff}
