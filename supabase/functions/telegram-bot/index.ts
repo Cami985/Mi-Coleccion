@@ -2,7 +2,7 @@
 //   /auditoria → lanza ahora la auditoría en GitHub Actions (el informe llega por Telegram en unos minutos)
 //   /estado    → envía el último informe
 //   /usuarios  → cuántos usuarios tiene la web y cuántos han entrado últimamente
-//   /almacenamiento → cuánto ocupan la base de datos, las imágenes y el repositorio de GitHub
+//   /almacenamiento → cuánto ocupan la base de datos, las imágenes y los repositorios de GitHub
 //   /ayuda     → lista de órdenes
 //
 // Secretos de la función (Supabase → Edge Functions → Secrets):
@@ -15,6 +15,8 @@
 // el workflow «Configurar bot de Telegram»), así que nadie más puede hacerse pasar por Telegram.
 
 const REPO = "Cami985/tcg";
+// Repositorios cuyo tamaño da /almacenamiento (los públicos se leen sin permisos extra).
+const REPOS_TAMANO: [string, string][] = [["Cami985/tcg", "Cartas (tcg)"], ["Cami985/juegos", "Juegos"]];
 const WORKFLOW = "auditoria.yml";
 const TOKEN = Deno.env.get("TELEGRAM_TOKEN") ?? "";
 const CHAT = Deno.env.get("TELEGRAM_CHAT_ID") ?? "";
@@ -58,15 +60,20 @@ async function estadisticas(): Promise<Record<string, number>> {
 async function usuarios(): Promise<string> {
   const e = await estadisticas();
   return [
-    "👥 Usuarios de la web",
+    "👥 Usuarios (las dos webs comparten cuentas)",
     `Registrados: ${e.usuarios} (con el email confirmado: ${e.confirmados})`,
     `Han entrado en los últimos 7 días: ${e.activos_7d}`,
     `Han entrado en los últimos 30 días: ${e.activos_30d}`,
     `Nuevos en los últimos 30 días: ${e.nuevos_30d}`,
     "",
+    "🃏 Cartas (tcg):",
     `Con nombre de usuario: ${e.perfiles} (colección pública: ${e.publicos})`,
     `Con alguna carta guardada: ${e.con_cartas}`,
     `Cartas guardadas entre todos: ${e.cartas_total} (${e.cartas_distintas} distintas)`,
+    "",
+    "🎮 Juegos:",
+    `Con algún juego guardado: ${e.con_juegos ?? "?"}`,
+    `Juegos guardados entre todos: ${e.juegos_total ?? "?"}`,
   ].join("\n");
 }
 
@@ -77,15 +84,23 @@ async function almacenamiento(): Promise<string> {
     "",
     "Supabase (plan gratuito):",
     `• Base de datos: ${tamano(e.bd_bytes)} de 500 MB (${pct(e.bd_bytes, LIMITE_BD)})`,
-    `   – de ello, cartas, precios e histórico: ${tamano(e.docs_bytes)}`,
+    `   – cartas, precios e histórico (tcg): ${tamano(e.docs_bytes)}`,
+    `   – juegos: ${e.games_bytes === undefined ? "falta actualizar supabase/estadisticas.sql" : tamano(e.games_bytes)}`,
+    `   – resto (cuentas, sistema de Supabase…): ${tamano(e.bd_bytes - e.docs_bytes - (e.games_bytes ?? 0))}`,
     `• Imágenes: ${tamano(e.imagenes_bytes)} de 1 GB (${pct(e.imagenes_bytes, LIMITE_IMAGENES)}), ${e.imagenes_archivos} archivos`,
   ];
-  try {
-    const repo = await (await github("")).json();
-    const bytes = (repo.size ?? 0) * 1024;   // GitHub lo da en KB
-    lineas.push("", "GitHub:", `• Repositorio (código y web): ${tamano(bytes)} de 1 GB recomendado (${pct(bytes, LIMITE_REPO)})`);
-  } catch {
-    lineas.push("", "GitHub: no se pudo consultar el tamaño del repositorio.");
+  lineas.push("", "GitHub (1 GB recomendado por repositorio):");
+  for (const [nombre, etiqueta] of REPOS_TAMANO) {
+    try {
+      const r = await fetch(`https://api.github.com/repos/${nombre}`, {
+        headers: { Accept: "application/vnd.github+json", "User-Agent": "tcg-auditoria-bot", ...(GH ? { Authorization: `Bearer ${GH}` } : {}) },
+      });
+      if (!r.ok) throw new Error();
+      const bytes = ((await r.json()).size ?? 0) * 1024;   // GitHub lo da en KB
+      lineas.push(`• ${etiqueta}: ${tamano(bytes)} (${pct(bytes, LIMITE_REPO)})`);
+    } catch {
+      lineas.push(`• ${etiqueta}: no se pudo consultar`);
+    }
   }
   return lineas.join("\n");
 }
