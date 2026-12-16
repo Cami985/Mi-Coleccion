@@ -153,6 +153,10 @@ if (process.env.GITHUB_ACTIONS) {
       errores.push(seg(`\`profile_by_slug\` devuelve más datos de los necesarios: ${Object.keys(filas(yo)[0]).join(", ")}`));
     const miId = filas(yo)[0]?.user_id;
 
+    // The bot's statistics (counts and sizes) are only for the secret key.
+    const stats = await pedir("/rest/v1/rpc/bot_estadisticas", { metodo: "POST", cuerpo: {} });
+    if (stats.status < 300) errores.push(seg("Sin iniciar sesión se pueden ver las estadísticas del bot (`bot_estadisticas`): quita el permiso a anon y authenticated."));
+
     // Cards: nothing without the exact name of a public collection, and only that collection.
     const sinNombre = await pedir("/rest/v1/docs?select=user_id&limit=50");
     if (filas(sinNombre).length) errores.push(seg(`Sin iniciar sesión y sin nombre de colección se pueden leer ${filas(sinNombre).length}+ documentos de cartas.`));
