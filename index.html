@@ -214,7 +214,7 @@ dialog::backdrop{background:rgb(0 0 0/.6);-webkit-backdrop-filter:blur(6px);back
 @media(hover:none){.tile .pic img,.th{filter:grayscale(.35)}}
 @media(max-width:760px){.rbtag{order:1;margin-top:-10px}.art{transform:none}:root[data-game=rb] .art img{object-position:50% 44%}:root[data-game=all] .art2{clip-path:polygon(55% 0,100% 0,100% 100%,45% 100%)}:root[data-game=all] .art::after{background:linear-gradient(-80deg,transparent calc(50% - .5px),rgb(255 255 255/.7) calc(50% - .5px),rgb(255 255 255/.7) calc(50% + .5px),transparent calc(50% + .5px));transform:none}}
 /* Read-only for anyone but the owner: editing controls and the update notes are hidden (writes are owner-only anyway). */
-.ro :is(#addBtn,#camBtn,.lnk.add,.lnk.del,.lnk[data-e],.upd){display:none!important}.ro .tile .pic{cursor:default}
+.ro :is(#addBtn,#camBtn,.lnk.add,.lnk.del,.lnk[data-e],.upd,#delta,.pulse,.chg){display:none!important}.ro .tile .pic{cursor:default}
 /* Account: a quiet pill top-right of the header */
 .acct{position:absolute;top:14px;right:max(5vw,16px);z-index:3;display:flex;gap:8px;align-items:center;font:500 12px var(--mono);color:var(--mute)}
 .acct button{min-height:34px;padding:0 14px;font-size:13px}
