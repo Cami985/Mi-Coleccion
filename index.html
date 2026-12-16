@@ -293,7 +293,7 @@ button.solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}
     <p class="sub" id="status">Conectando con tu colección…</p>
     <div class="seg gamesel" id="gameSeg" role="group" aria-label="Juego"><button type="button" data-g="all">Todo</button><button type="button" data-g="pk">Pokémon</button><button type="button" data-g="rb">Riftbound</button></div>
     <div class="tag">
-      <div class="lbl" id="metricLbl">Valor en Cardmarket (tendencia)</div>
+      <div class="lbl" id="metricLbl">Valor en Cardmarket (media 7 días)</div>
       <div class="big num" id="total">—</div>
       <div class="chip" id="delta">El cambio diario aparecerá tras la próxima actualización</div>
       <div class="kpis">
@@ -324,7 +324,7 @@ button.solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}
       <option value="val">Más valiosas</option><option value="name">Nombre A–Z</option><option value="set">Set</option><option value="new">Añadidas recientemente</option>
     </select>
     <select id="metric" aria-label="Precio de referencia">
-      <option value="trend">Precio tendencia</option><option value="avg30">Media 30 días</option><option value="avg7">Media 7 días</option><option value="low">Precio desde</option><option value="tp">TCGplayer (EE. UU., en €)</option><option value="lang">Según el idioma de cada carta</option>
+      <option value="avg7">Media 7 días</option><option value="trend">Precio tendencia</option><option value="avg30">Media 30 días</option><option value="low">Precio desde</option><option value="tp">TCGplayer (EE. UU., en €)</option><option value="lang">Según el idioma de cada carta</option>
     </select>
     <select id="langF" aria-label="Idioma"><option value="">Todos los idiomas</option></select>
     <button type="button" id="grpBtn" aria-pressed="false">Por sets</button></div>
@@ -345,7 +345,7 @@ button.solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}
       <li>El carrito (“Listado Ventas”) abre un menú con las tiendas que venden la carta (Cardmarket, CardTrader y TCGplayer) y su precio en cada una.</li>
       <li>Es el precio guía de Cardmarket por carta: no distingue idioma ni estado. Una carta en español o en estado “Played” suele venderse por menos.</li>
       <li><b>La referencia es Cardmarket</b>, el mayor mercado europeo. Si una carta no tiene precio allí, se usa su precio en CardTrader y, si tampoco, el de TCGplayer; esas cartas lo indican con “Precio de …”.</li>
-      <li>“Tendencia” es la referencia habitual; “Precio desde” es la oferta más barata en cualquier estado.</li>
+      <li>Por defecto se usa la <b>media de los últimos 7 días</b> en Cardmarket, que no se dispara con una venta suelta. En Filtros puedes cambiarla por “Precio tendencia”, la media de 30 días o “Precio desde” (la oferta más barata en cualquier estado).</li>
       <li><b>Precio en tu idioma:</b> Cardmarket no lo publica, así que sale de CardTrader, otro mercado europeo: la oferta más barata de esa carta en tu idioma y en tu estado o mejor (sin gradeadas). Elige “Según el idioma de cada carta” en Filtros para valorar la colección así; si una carta no tiene ofertas en su idioma se usa el precio de Cardmarket.</li>
       <li>Elige el set de la lista y escribe el número tal como viene en la carta (p. ej. 199/165): así se localiza su producto en Cardmarket. Bajo cada carta verás cómo se ha identificado, para comprobar que es la buena.</li><li>Si una carta sale como “No encontrada” (p. ej. solo japonesas o promos raras), pon su ID de producto de Cardmarket al editarla.</li>
       <li>TCGdex no es una tienda: es una base de datos gratuita que identifica cada carta y recoge los precios de Cardmarket y TCGplayer.</li>
@@ -540,7 +540,9 @@ const LNAME={'Español':'en español','Inglés':'en inglés','Japonés':'en japo
 const ctLow=p=>p&&p.ct&&p.ct.low>0&&(!p.ct.cur||p.ct.cur==='EUR')?p.ct.low:null;
 let ls={};try{ls=JSON.parse(localStorage.getItem('pkc')||'{}')}catch(e){}
 const saveLs=()=>{try{localStorage.setItem('pkc',JSON.stringify(ls))}catch(e){}};
-$('metric').value=ls.metric||'trend';if(ls.langF)$('langF').innerHTML+='<option selected>'+esc(ls.langF)+'</option>';$('sort').value=ls.sort||'val';
+// Default price: Cardmarket average of the last 7 days (moves the old default "trend" to it once).
+if(!ls.m7){if(!ls.metric||ls.metric==='trend')ls.metric='avg7';ls.m7=1;saveLs()}
+$('metric').value=ls.metric||'avg7';if(ls.langF)$('langF').innerHTML+='<option selected>'+esc(ls.langF)+'</option>';$('sort').value=ls.sort||'val';
 const imgOf=p=>p&&typeof p.img==='string'&&(p.img.startsWith('/_blob/')||p.img.startsWith('https://'))?p.img:null;
 const setView=v=>{ls.view=v==='grid'?'grid':'list';document.querySelectorAll('#viewSeg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===ls.view)))};setView(ls.view);
 let notFound=false,db=null,cards=new Map(),prices=new Map(),hist=[],status=null,loaded=false,editing=null,undo=null;
@@ -582,7 +584,7 @@ function buildFilt(){
   const sec=(k,t,sel)=>{const o=[...sel.options],cur=o.find(x=>x.value===sel.value)||o[0];
     return '<details class="fsec" data-k="'+k+'"'+(fOpen.has(k)?' open':'')+'><summary>'+t+'<small>'+esc(cur?cur.textContent:'')+'</small></summary><div class="fopts" role="radiogroup">'+o.map(x=>'<button type="button" role="radio" data-s="'+k+'" data-v="'+esc(x.value)+'" aria-checked="'+(x.value===sel.value)+'">'+esc(x.textContent)+'</button>').join('')+'</div></details>'};
   const g=!!ls.group,grp='<details class="fsec" data-k="grp"'+(fOpen.has('grp')?' open':'')+'><summary>Agrupar<small>'+(g?'Por sets':'Sin agrupar')+'</small></summary><div class="fopts" role="radiogroup"><button type="button" role="radio" data-s="grp" data-v="" aria-checked="'+!g+'">Sin agrupar</button><button type="button" role="radio" data-s="grp" data-v="1" aria-checked="'+g+'">Por sets</button></div></details>';
-  const n=($('sort').value!=='val')+($('metric').value!=='trend')+(!!$('langF').value)+g;
+  const n=($('sort').value!=='val')+($('metric').value!=='avg7')+(!!$('langF').value)+g;
   const html=sec('sort','Ordenar',$('sort'))+sec('metric','Precio',$('metric'))+sec('langF','Idioma',$('langF'))+grp+(n?'<div class="fopts"><button type="button" class="freset" data-s="reset">Quitar filtros</button></div>':'');
   if($('fMenu').innerHTML!==html)$('fMenu').innerHTML=html;
   $('fCount').hidden=!n;$('fCount').textContent=n}
@@ -624,7 +626,7 @@ function render(){
   if(!L.length){w.innerHTML='<div class="state">Ninguna carta coincide con “'+esc(q)+'”.</div>';return}
   const linkOf=(c,p)=>{const pid=/^\d+$/.test(String(c.cmId??''))?c.cmId:(p&&/^\d+$/.test(String(p.pid??''))?p.pid:null);return pid?'https://www.cardmarket.com/es/Pokemon/Products?idProduct='+pid:'https://www.cardmarket.com/es/Pokemon/Products/Search?searchString='+encodeURIComponent(c.name)};
   const shops=(c,p)=>{const L=[],no=[];const lang=LNAME[c.lang]||'en '+String(c.lang).toLowerCase();
-    L.push(['Cardmarket',linkOf(c,p),p&&p.trend>0?fmt(p.trend):'','Precio tendencia']);
+    L.push(['Cardmarket',linkOf(c,p),p&&p.avg7>0?fmt(p.avg7):p&&p.trend>0?fmt(p.trend):'',p&&p.avg7>0?'Media de los últimos 7 días':'Precio tendencia']);
     if(p&&p.bp)L.push(['CardTrader','https://www.cardtrader.com/cards/'+encodeURIComponent(p.bp),ctLow(p)?fmt(ctLow(p)):'',ctLow(p)?'Oferta más barata '+lang:'Sin ofertas '+lang]);else no.push('CardTrader');
     if(p&&p.tp&&(p.tp.pid||p.tp.eur))L.push(['TCGplayer',p.tp.pid?'https://www.tcgplayer.com/product/'+encodeURIComponent(p.tp.pid):'https://www.tcgplayer.com/search/pokemon/product?productLineName=pokemon&q='+encodeURIComponent(c.name),tpEur(p)?fmt(tpEur(p)):'','Mercado de EE. UU., en €']);else no.push('TCGplayer');
     return '<details class="shops"><summary title="Listado Ventas: ofertas de esta carta en las tiendas" aria-label="Listado Ventas"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 10.2a1.5 1.5 0 0 0 1.5 1.1h7.9a1.5 1.5 0 0 0 1.5-1.1L20 8H6.2"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg></summary><div class="menu">'+L.map(x=>'<a href="'+esc(x[1])+'" target="_blank" rel="noopener"><div>'+esc(x[0])+'<small>'+esc(x[3])+'</small></div><span>'+esc(x[2])+'</span></a>').join('')+(no.length?'<div class="na">No está en '+esc(no.join(' ni en '))+'.</div>':'')+'</div></details>'};
@@ -642,7 +644,7 @@ function render(){
     const ctl=p&&p.ct?(ctLow(p)?'<div class="meta">'+esc(ln)+': '+esc(fmt(ctLow(p)))+' <span title="Oferta más barata en CardTrader en este idioma y estado o mejor">· CardTrader</span></div>':'<div class="meta">Sin ofertas '+esc(ln)+'</div>'):'';
     const tpl=tpEur(p)?'<div class="meta">TCGplayer: '+esc(fmt(tpEur(p)))+(p.tp.usd?' ('+esc(p.tp.usd.toLocaleString('es-ES',{style:'currency',currency:'USD'}))+')':'')+'</div>':'';
     const ch=change(c,m),chl=ch&&Math.abs(ch.u)>0.004?'<div class="chg '+(ch.u>0?'up':'down')+'">'+(ch.u>0?'▲ +':'▼ ')+esc(eur.format(ch.u))+'</div>':'';
-    const cml=m!=='trend'&&p&&p.trend>0?'<div class="meta">Cardmarket: '+esc(fmt(p.trend))+'</div>':'';
+    const cml=m!=='trend'&&m!=='avg7'&&p&&p.trend>0?'<div class="meta">Tendencia en Cardmarket: '+esc(fmt(p.trend))+'</div>':'';
     const fbk=r.s&&r.s!=='cm'&&!(m==='tp'&&r.s==='tp')&&!(m==='lang'&&r.s==='ct')?'<div class="meta" title="No tiene precio en Cardmarket">Precio de '+esc(SRCN[r.s])+'</div>':'';
     const pc=(r.u!=null?esc(fmt(r.u))+fbk:'<span class="pend">'+(p&&!p.ok?'No encontrada':'Pendiente')+'</span>')+chl+cml+(m==='tp'?'':tpl)+ctl;
     const link=linkOf(c,p),im=imgOf(p);
@@ -811,7 +813,7 @@ $('metric').onchange=()=>{ls.metric=$('metric').value;saveLs();render()};
 $('langF').onchange=()=>{ls.langF=$('langF').value;saveLs();render()};
 $('fMenu').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.k){if(d.open)fOpen.add(d.dataset.k);else fOpen.delete(d.dataset.k)}},true);
 $('fMenu').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;const k=b.dataset.s,v=b.dataset.v;
-  if(k==='reset'){$('sort').value='val';$('metric').value='trend';$('langF').value='';Object.assign(ls,{sort:'val',metric:'trend',langF:'',group:false});$('grpBtn').setAttribute('aria-pressed','false');saveLs();render();return}
+  if(k==='reset'){$('sort').value='val';$('metric').value='avg7';$('langF').value='';Object.assign(ls,{sort:'val',metric:'avg7',langF:'',group:false});$('grpBtn').setAttribute('aria-pressed','false');saveLs();render();return}
   if(k==='grp'){if(!!v!==!!ls.group)$('grpBtn').click();return}
   $(k).value=v;$(k).onchange()});
 // Keep the panel inside the screen wherever the button ends up (left or right of the row).
