@@ -165,10 +165,10 @@ h2{font-size:clamp(28px,3.4vw,40px)}
 .chip,.hero .chip.up,.hero .chip.down{border:1px solid var(--line);background:rgb(255 255 255/.03)}
 .chip.up{color:var(--up)}.chip.down{color:var(--down)}
 .art{border-radius:18px;transform:rotate(2deg);box-shadow:0 40px 80px rgb(0 0 0/.8),0 0 0 1px rgb(255 255 255/.12)}
-.art img,.fan .fc img,.tile .pic img,.th{filter:grayscale(1) contrast(1.05) brightness(.92);transition:filter .5s ease,transform .5s ease}
+.art img{filter:grayscale(1) contrast(1.05) brightness(.92)}.art img,.fan .fc img,.tile .pic img,.th{transition:filter .5s ease,transform .5s ease}
 .art:hover img,.fan .fc:hover img,.tile .pic:hover img,.tile .pic:focus-visible img,.movers li:hover .th,tr:hover .th{filter:none}
 .tile .pic:hover img{transform:scale(1.035)}
-.fan .fc img{filter:grayscale(.15)}
+
 .fan .fc{border:1px solid rgb(255 255 255/.22);border-radius:12px;background:#121215;box-shadow:0 24px 48px rgb(0 0 0/.75)}
 .fan .fc .badge{left:0;right:0;bottom:0;transform:none;border:0;border-radius:0;padding:34px 10px 9px;text-align:center;font-size:15px;font-weight:600;color:#fff;background:linear-gradient(180deg,transparent,rgb(0 0 0/.55) 40%,rgb(0 0 0/.88));-webkit-backdrop-filter:none;backdrop-filter:none;text-shadow:0 1px 3px rgb(0 0 0/.6)}.fan .fc.l .badge{text-align:left;padding-left:10px}.fan .fc.r .badge{text-align:right;padding-right:10px}@media(max-width:760px){.fan .fc .badge{font-size:13px;padding:28px 8px 7px}}
 .badge{background:rgb(9 9 11/.82);border:1px solid rgb(255 255 255/.14);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
@@ -233,7 +233,7 @@ body:has(#toast.on) #toTop{transform:translateY(-76px)}
 :root[data-game=all] .art2{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;clip-path:polygon(62% 0,100% 0,100% 100%,30% 100%)}
 :root[data-game=all] .art::after{content:"";position:absolute;inset:0;background:linear-gradient(-66deg,transparent calc(50% - .5px),rgb(255 255 255/.7) calc(50% - .5px),rgb(255 255 255/.7) calc(50% + .5px),transparent calc(50% + .5px));pointer-events:none;transform:translateX(-4%)}
 @media(prefers-reduced-motion:reduce){.tag::before{animation:none}.art img,.fan .fc img,.tile .pic img,.th,.tile .pic{transition:none}.tile .pic:hover,.tile .pic:hover img{transform:none}}
-@media(hover:none){.tile .pic img,.th{filter:grayscale(.35)}}
+
 @media(max-width:760px){.rbtag{order:1;margin-top:-10px}.art{transform:none}:root[data-game=rb] .art img{object-position:50% 44%}:root[data-game=all] .art2{clip-path:polygon(55% 0,100% 0,100% 100%,45% 100%)}:root[data-game=all] .art::after{background:linear-gradient(-80deg,transparent calc(50% - .5px),rgb(255 255 255/.7) calc(50% - .5px),rgb(255 255 255/.7) calc(50% + .5px),transparent calc(50% + .5px));transform:none}}
 .flag{position:absolute;top:7px;left:7px;z-index:1;display:block;width:24px;height:16px;border-radius:3px;overflow:hidden;box-shadow:0 0 0 1px rgb(0 0 0/.35),0 2px 6px rgb(0 0 0/.45)}.flag svg{display:block;width:100%;height:100%}
 .pill .flag{position:static;display:inline-block;width:18px;height:12px;margin-right:5px;vertical-align:-1px;box-shadow:0 0 0 1px rgb(0 0 0/.3)}
@@ -274,6 +274,7 @@ button.solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #toTop{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));z-index:9;width:52px;height:52px;min-height:0;padding:0;display:grid;place-items:center;border-radius:50%;background:rgb(242 242 244/.92);color:#09090b;border:1px solid rgb(255 255 255/.4);box-shadow:0 10px 30px rgb(0 0 0/.55);opacity:0;transform:translateY(16px) scale(.9);pointer-events:none;transition:opacity .25s,transform .25s}
 #toTop.on{opacity:1;transform:none;pointer-events:auto}#toTop:hover{background:#fff}
 @media(prefers-reduced-motion:reduce){#toTop{transition:none}}
+dialog h2[tabindex="-1"]:focus{outline:none}
 /* Read-only for anyone but the owner: editing controls and the update notes are hidden (writes are owner-only anyway). */
 .ro :is(#addBtn,#camBtn,.lnk.add,.lnk.del,.lnk[data-e],.updb,#delta,.pulse,.chg){display:none!important}.ro .tile .pic{cursor:default}
 /* Account: a quiet pill top-right of the header */
@@ -361,7 +362,7 @@ button.solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 </div></details></div></section>
 
 <dialog id="dlg"><form class="f" id="form" novalidate>
-  <h2 id="dlgT">Añadir carta</h2>
+  <h2 id="dlgT" tabindex="-1" autofocus>Añadir carta</h2>
   <p id="fFrom"></p>
   <div class="w setw"><label>Nombre<input id="fName" required role="combobox" aria-expanded="false" aria-controls="nsugg" autocomplete="off" placeholder="Nombre o número: charizard, pikachu 25, 228/197…"></label><div class="sugg" id="nsugg" role="listbox"></div></div>
   <div class="w setw"><label>Set<input id="fSet" role="combobox" aria-expanded="false" aria-controls="sugg" autocomplete="off" placeholder="Toca para ver la lista o escribe: 151, 30…"></label><div class="sugg" id="sugg" role="listbox"></div></div>
@@ -374,15 +375,15 @@ button.solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}
   <div class="btns"><button type="button" id="cancelBtn">Cancelar</button><button class="pri" type="submit">Guardar</button></div>
 </form></dialog>
 <dialog id="scan" aria-labelledby="scanT"><div class="scanf">
-  <h2 id="scanT">Añadir con foto</h2>
+  <h2 id="scanT" tabindex="-1" autofocus>Añadir con foto</h2>
   <div class="scanbox"><img id="scanImg" alt="Tu foto de la carta"><div id="scanOut" aria-live="polite"></div></div>
   <div class="f"><div class="btns"><button type="button" id="scanOther">Otra foto</button><button type="button" id="scanCancel">Cancelar</button><button type="button" class="pri" id="scanOk" disabled>Revisar y añadir</button></div></div>
 </div></dialog>
 <button type="button" id="toTop" aria-label="Volver arriba" title="Volver arriba"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <div id="toast" role="status"><span id="toastT"></span><button id="undoBtn">Deshacer</button></div>
 
-<dialog id="loginDlg"><form method="dialog" id="loginForm"><h2 id="loginTitle">Entrar</h2><label>Email<input id="lEmail" type="email" autocomplete="email" required></label><label>Contraseña<input id="lPass" type="password" autocomplete="current-password" minlength="6" required></label><p id="loginMsg"></p><div class="btns"><button type="button" class="lnk" id="lMode">Crear cuenta</button><button type="button" id="lCancel">Cancelar</button><button class="pri" id="lGo">Entrar</button></div></form></dialog>
-<dialog id="profDlg"><form id="profForm"><h2>Tu perfil</h2>
+<dialog id="loginDlg"><form method="dialog" id="loginForm"><h2 id="loginTitle" tabindex="-1" autofocus>Entrar</h2><label>Email<input id="lEmail" type="email" autocomplete="email" required></label><label>Contraseña<input id="lPass" type="password" autocomplete="current-password" minlength="6" required></label><p id="loginMsg"></p><div class="btns"><button type="button" class="lnk" id="lMode">Crear cuenta</button><button type="button" id="lCancel">Cancelar</button><button class="pri" id="lGo">Entrar</button></div></form></dialog>
+<dialog id="profDlg"><form id="profForm"><h2 tabindex="-1" autofocus>Tu perfil</h2>
   <label>Nombre de usuario<div class="urow"><span id="profBase"></span><input id="profSlug" required minlength="3" maxlength="20" autocapitalize="none" spellcheck="false" placeholder="tunombre"></div></label>
   <p class="note" style="margin:0">De 3 a 20 caracteres: letras minúsculas, números, guion o guion bajo.</p>
   <label class="chk"><input type="checkbox" id="profPub" checked><span>Colección visible para cualquiera que tenga el enlace o busque mi nombre</span></label>
@@ -717,7 +718,7 @@ function openDlg(c){
   $('fName').value=c?c.name:'';$('fSet').value=c?(s?setLabel(s):c.setName||''):'';$('fNum').value=c?c.number||'':'';
   $('fLang').value=c?c.lang:(ls.lang||'Español');$('fCond').value=c?c.cond:'NM';$('fQty').value=c?c.qty:1;
   $('fCm').value=c&&c.cmId?c.cmId:'';cmHint();
-  $('dlg').showModal();$('fName').focus();
+  $('dlg').showModal();if(!matchMedia('(pointer: coarse)').matches)$('fName').focus();
 }
 $('addBtn').onclick=()=>{if(!db){toast('No se puede guardar: sin conexión con el almacenamiento.');return}openDlg()};
 $('cancelBtn').onclick=()=>$('dlg').close();
