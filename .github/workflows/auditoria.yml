@@ -36,7 +36,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set +e
-          node scripts/auditoria.mjs "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
+          node scripts/auditoria.mjs "https://tcgtracker.es/"
           echo "codigo=$?" >> "$GITHUB_OUTPUT"
           cat auditoria.md >> "$GITHUB_STEP_SUMMARY"
       - name: Enviar el informe (comentario en el issue «Informes de auditoría»)

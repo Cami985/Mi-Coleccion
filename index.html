@@ -413,7 +413,7 @@ dialog h2[tabindex="-1"]:focus{outline:none}
 
 /* ---- Supabase: a small stand-in for the old document store (collection/doc/onSnapshot/set/delete) ---- */
 const byId=id=>document.getElementById(id);const CFG=window.MC_CONFIG||{};
-// The user whose collection is asked for (/tcg/<user> arrives as ?u=<user>). It goes in a header: the database
+// The user whose collection is asked for (/<user> arrives as ?u=<user>). It goes in a header: the database
 // only lets visitors read a public collection when they ask for it by its exact user name (supabase/privacidad.sql).
 const WANT=(new URLSearchParams(location.search).get('u')||'').toLowerCase().replace(/\/+$/,'').replace(/^@/,'');
 const sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,detectSessionInUrl:true},global:{headers:{'x-tcg-user':/^[a-z0-9_-]{1,40}$/.test(WANT)?WANT:''}}});
@@ -429,7 +429,7 @@ function docRef(coll,id){return {id,
   onSnapshot:(cb,err)=>{subs.push({coll,id,cb,err});refresh()}}}
 const DB={collection:coll=>({doc:id=>docRef(coll,id||newId()),onSnapshot:(cb,err)=>{subs.push({coll,cb,err});pull(coll).then(r=>cb(snapOf(r))).catch(e=>err&&err(e))}}),
   doc:path=>{const [c,i]=path.split('/');return docRef(c,i)}};
-// Base folder of the site (e.g. /tcg/). /tcg/<user> does not exist on GitHub Pages: 404.html sends it here as ?u=<user>.
+// Base folder of the site (/ on tcgtracker.es, /tcg/ on github.io). /<user> does not exist on GitHub Pages: 404.html sends it here as ?u=<user>.
 const BASE=location.pathname.replace(/[^/]*$/,'');const SLUG_RE=/^[a-z0-9][a-z0-9_-]{2,19}$/;const RESERVED=['entrar','index','404','img','vendor','scripts','supabase'];
 let MYPROF=null;
 // Exact user name -> {user_id, slug} of a public collection. The function only answers exact names, so nobody can list users.

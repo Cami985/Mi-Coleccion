@@ -1,5 +1,5 @@
 // Weekly audit of the site (run by .github/workflows/auditoria.yml, no AI involved).
-// Usage: node scripts/auditoria.mjs <base-url>   e.g. https://cami985.github.io/tcg/
+// Usage: node scripts/auditoria.mjs <base-url>   e.g. https://tcgtracker.es/
 // Writes auditoria.md with the report and exits with code 1 if it found errors.
 import fs from "node:fs";
 import vm from "node:vm";
@@ -7,7 +7,7 @@ import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
-const BASE = (process.argv[2] || "https://cami985.github.io/tcg/").replace(/\/?$/, "/").toLowerCase();
+const BASE = (process.argv[2] || "https://tcgtracker.es/").replace(/\/?$/, "/").toLowerCase();
 const errores = [], avisos = [], ok = [];
 
 // 1. Code: every JS file must parse, the Python scripts must compile.
@@ -67,10 +67,10 @@ async function revisar(ruta, { movil = false, esperaUrl } = {}) {
     if (!esperaUrl && resp && resp.status() >= 400) errores.push(`${nombre}: la página responde HTTP ${resp.status()}`);
     const rotas = await page.$$eval("img", imgs => imgs.filter(i => i.complete && i.naturalWidth === 0 && i.src).map(i => i.src));
     const ancho = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    // 404 responses are expected for the 404 page and for the /tcg/<user> redirect.
+    // 404 responses are expected for the 404 page and for the /<user> redirect.
     const reales = fallidas.filter(u => !(u.toLowerCase().startsWith(BASE + ruta) && /HTTP 404/.test(u) && ruta));
     const unicos = a => [...new Set(a)];
-    // GitHub Pages answers /tcg/<user> with its 404 page, which then redirects: that 404 is expected.
+    // GitHub Pages answers /<user> with its 404 page, which then redirects: that 404 is expected.
     if (esperaUrl) fallos = fallos.filter(f => !/status of 404/.test(f));
     if (fallos.length) errores.push(`${nombre}: errores de JavaScript:\n${unicos(fallos).slice(0, 5).map(x => `  - ${x}`).join("\n")}`);
     if (reales.length) errores.push(`${nombre}: peticiones fallidas:\n${unicos(reales).slice(0, 8).map(x => `  - ${x}`).join("\n")}`);
@@ -85,7 +85,7 @@ async function revisar(ruta, { movil = false, esperaUrl } = {}) {
 await revisar("");
 await revisar("", { movil: true });
 await revisar("entrar.html");
-// A public collection: /tcg/<user> (change USUARIO if the username changes).
+// A public collection: /<user> (change USUARIO if the username changes).
 await revisar(process.env.USUARIO || "carles", { esperaUrl: true });
 await browser.close();
 
