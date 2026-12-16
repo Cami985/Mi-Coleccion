@@ -32,7 +32,7 @@ jobs:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           CARDTRADER_TOKEN: ${{ secrets.CARDTRADER_TOKEN }}
         run: |
-          if [ -z "$SUPABASE_SECRET_KEY" ]; then echo "Falta el secreto SUPABASE_SECRET_KEY"; exit 1; fi
+          if [ -z "$SUPABASE_SECRET_KEY" ]; then echo "Falta el secreto SUPABASE_SECRET_KEY: no se actualiza nada"; exit 0; fi
           [ -n "$CARDTRADER_TOKEN" ] || unset CARDTRADER_TOKEN
           if [ "${{ github.event.schedule }}" = "*/15 * * * *" ] || [ "${{ inputs.mode }}" = "new" ]; then
             python -I scripts/sync.py --new
