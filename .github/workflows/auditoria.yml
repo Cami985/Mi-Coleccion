@@ -3,6 +3,7 @@ name: Auditoría semanal
 # Revisa cada lunes que la web funciona (sin IA): sintaxis del código, datos del catálogo,
 # carga de las páginas en ordenador y móvil, y que los procesos de precios y publicación no fallen.
 # Cada lunes deja el informe como comentario en el issue «Informes de auditoría», y GitHub te lo envía por email.
+# Si existen los secretos TELEGRAM_TOKEN y TELEGRAM_CHAT_ID, también lo envía por Telegram.
 on:
   schedule:
     - cron: "23 7 * * 1"     # cada lunes ~08:23 (Madrid, invierno)
@@ -17,6 +18,9 @@ jobs:
   auditoria:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,6 +40,7 @@ jobs:
           echo "codigo=$?" >> "$GITHUB_OUTPUT"
           cat auditoria.md >> "$GITHUB_STEP_SUMMARY"
       - name: Enviar el informe (comentario en el issue «Informes de auditoría»)
+        id: informe
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -48,7 +53,21 @@ jobs:
               -f body="Cada lunes la auditoría semanal añade aquí su informe como comentario, y GitHub te lo envía por email. No cierres este issue." \
               -f "labels[]=informe-auditoria" --jq .number)
           fi
-          gh api "repos/$repo/issues/$num/comments" -F body=@auditoria.md > /dev/null
+          url=$(gh api "repos/$repo/issues/$num/comments" -F body=@auditoria.md --jq .html_url)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Enviar el informe por Telegram
+        if: github.ref == 'refs/heads/main' && env.TELEGRAM_TOKEN != '' && env.TELEGRAM_CHAT_ID != ''
+        env:
+          URL_INFORME: ${{ steps.informe.outputs.url }}
+          URL_RUN: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          # Texto plano, recortado: el límite de un mensaje de Telegram es 4096 caracteres.
+          cuerpo=$(sed -e 's/[*][*]//g' -e 's/`//g' -e 's/^#* //' auditoria.md | head -c 3500)
+          texto=$(printf '%s\n\nInforme completo: %s' "$cuerpo" "${URL_INFORME:-$URL_RUN}")
+          curl -sS -o /dev/null -w "Telegram: HTTP %{http_code}\n" --fail-with-body \
+            "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" --data-urlencode "text=${texto}" \
+            -d disable_web_page_preview=true
       - name: Marcar la ejecución en rojo si hay errores
         if: steps.auditar.outputs.codigo != '0'
         run: exit 1

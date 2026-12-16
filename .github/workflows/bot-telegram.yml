@@ -1,0 +1,32 @@
+name: Configurar bot de Telegram
+
+# Ejecútalo a mano una vez (Actions → «Configurar bot de Telegram» → Run workflow) después de
+# publicar la función telegram-bot en Supabase. Conecta el bot con la función y le pone el menú de órdenes.
+# Usa los secretos del repositorio TELEGRAM_TOKEN; el token nunca se muestra en el registro.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  configurar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Conectar el bot con la función de Supabase
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          FUNCION: https://ldjxonmaqorxgfcrdpfn.supabase.co/functions/v1/telegram-bot
+        run: |
+          if [ -z "$TELEGRAM_TOKEN" ]; then echo "Falta el secreto TELEGRAM_TOKEN"; exit 1; fi
+          # Misma clave que comprueba la función: sha256 del token del bot.
+          clave=$(printf '%s' "$TELEGRAM_TOKEN" | sha256sum | cut -d' ' -f1)
+          api="https://api.telegram.org/bot${TELEGRAM_TOKEN}"
+          curl -sS --fail-with-body "$api/setWebhook" --data-urlencode "url=$FUNCION" \
+            --data-urlencode "secret_token=$clave" -d 'allowed_updates=["message"]' -d drop_pending_updates=true
+          echo
+          curl -sS --fail-with-body "$api/setMyCommands" -H "Content-Type: application/json" -d '{"commands":[
+            {"command":"auditoria","description":"Lanzar la auditoría ahora"},
+            {"command":"estado","description":"Ver el último informe"},
+            {"command":"ayuda","description":"Lista de órdenes"}]}'
+          echo
+          curl -sS "$api/getWebhookInfo"
