@@ -360,7 +360,10 @@ button.solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 
 /* ---- Supabase: a small stand-in for the old document store (collection/doc/onSnapshot/set/delete) ---- */
 const byId=id=>document.getElementById(id);const CFG=window.MC_CONFIG||{};
-const sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,detectSessionInUrl:true}});
+// The user whose collection is asked for (/tcg/<user> arrives as ?u=<user>). It goes in a header: the database
+// only lets visitors read a public collection when they ask for it by its exact user name (supabase/privacidad.sql).
+const WANT=(new URLSearchParams(location.search).get('u')||'').toLowerCase().replace(/\/+$/,'').replace(/^@/,'');
+const sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,detectSessionInUrl:true},global:{headers:{'x-tcg-user':/^[a-z0-9_-]{1,40}$/.test(WANT)?WANT:''}}});
 let OWNER=null,ME=null;const subs=[];
 const newId=()=>{const a='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',r=crypto.getRandomValues(new Uint8Array(20));return Array.from(r,x=>a[x%62]).join('')};
 async function pull(coll,id){let q=sb.from('docs').select('id,data').eq('user_id',OWNER).eq('coll',coll);if(id)q=q.eq('id',id);const {data,error}=await q.limit(5000);if(error)throw error;return data||[]}
@@ -376,16 +379,19 @@ const DB={collection:coll=>({doc:id=>docRef(coll,id||newId()),onSnapshot:(cb,err
 // Base folder of the site (e.g. /tcg/). /tcg/<user> does not exist on GitHub Pages: 404.html sends it here as ?u=<user>.
 const BASE=location.pathname.replace(/[^/]*$/,'');const SLUG_RE=/^[a-z0-9][a-z0-9_-]{2,19}$/;const RESERVED=['entrar','index','404','img','vendor','scripts','supabase'];
 let MYPROF=null;
+// Exact user name -> {user_id, slug} of a public collection. The function only answers exact names, so nobody can list users.
+async function findUser(v){const r=await sb.rpc('profile_by_slug',{s:v});if(!r.error)return (r.data||[])[0]||null;
+  const {data}=await sb.from('profiles').select('user_id,slug').eq('slug',v).maybeSingle();return data||null}
 async function openDb(){
   wireAcct();
   const {data:{session}}=await sb.auth.getSession();ME=session?session.user:null;
   if(ME){const {data}=await sb.from('profiles').select('slug,public').eq('user_id',ME.id).maybeSingle();MYPROF=data||null}
-  const want=(new URLSearchParams(location.search).get('u')||'').toLowerCase().replace(/\/+$/,'');
+  const want=WANT;
   byId('acctWho').textContent=ME?(MYPROF&&MYPROF.slug?'@'+MYPROF.slug:(ME.email||'')):'';byId('acctBtn').textContent=ME?'Salir':'Entrar';
   byId('acctBtn2').hidden=!ME;if(ME&&!(MYPROF&&MYPROF.slug)){byId('acctBtn2').textContent='Elige tu usuario';byId('acctBtn2').classList.add('need')}
   if(!want&&!ME){document.documentElement.classList.add('lmode');byId('landing').hidden=false;wireLanding();return 'landing'}
   let slug=null;
-  if(want){const {data}=SLUG_RE.test(want)?await sb.from('profiles').select('user_id,slug').eq('slug',want).maybeSingle():{data:null};OWNER=data?data.user_id:null;slug=data?data.slug:want}
+  if(want){const data=SLUG_RE.test(want)?await findUser(want):null;OWNER=data?data.user_id:null;slug=data?data.slug:want}
   else{OWNER=ME.id;slug=MYPROF&&MYPROF.slug}
   history.replaceState(null,'',BASE+(slug||''));
   const own=!!(ME&&OWNER===ME.id);document.documentElement.classList.toggle('ro',!own);

@@ -1,4 +1,4 @@
--- Mi Colección: tablas y seguridad (pegar entero en Supabase → SQL Editor → Run)
+-- TCG: tablas y seguridad (pegar entero en Supabase → SQL Editor → Run, y después privacidad.sql)
 
 -- Perfil de cada usuario: si su colección se puede ver públicamente y con qué nombre corto
 create table if not exists public.profiles (
@@ -21,10 +21,8 @@ create table if not exists public.docs (
 alter table public.profiles enable row level security;
 alter table public.docs enable row level security;
 
--- Perfiles: cada uno ve el suyo; los públicos los ve cualquiera
+-- Perfiles: cada uno ve solo el suyo (los públicos se buscan por nombre exacto: ver privacidad.sql)
 drop policy if exists "perfil propio o publico" on public.profiles;
-create policy "perfil propio o publico" on public.profiles for select
-  using (public or user_id = auth.uid());
 drop policy if exists "crear mi perfil" on public.profiles;
 create policy "crear mi perfil" on public.profiles for insert
   with check (user_id = auth.uid());
@@ -32,11 +30,8 @@ drop policy if exists "editar mi perfil" on public.profiles;
 create policy "editar mi perfil" on public.profiles for update
   using (user_id = auth.uid()) with check (user_id = auth.uid());
 
--- Documentos: leer los propios o los de un perfil público
+-- Documentos: lectura en privacidad.sql (los propios, o una colección pública pedida por su nombre exacto)
 drop policy if exists "leer propios o publicos" on public.docs;
-create policy "leer propios o publicos" on public.docs for select
-  using (user_id = auth.uid()
-         or exists (select 1 from public.profiles p where p.user_id = docs.user_id and p.public));
 -- Escribir: solo tus propias cartas (precios y estado los escribe la tarea automática)
 drop policy if exists "crear mis cartas" on public.docs;
 create policy "crear mis cartas" on public.docs for insert
