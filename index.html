@@ -217,7 +217,8 @@ dialog::backdrop{background:rgb(0 0 0/.6);-webkit-backdrop-filter:blur(6px);back
 .pill .flag{position:static;display:inline-block;width:18px;height:12px;margin-right:5px;vertical-align:-1px;box-shadow:0 0 0 1px rgb(0 0 0/.3)}
 .filt{position:relative}.filt>summary{list-style:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:999px;background:var(--card);cursor:pointer;font-weight:500}.filt>summary::-webkit-details-marker{display:none}.filt[open]>summary,.filt>summary:hover{border-color:rgb(255 255 255/.35)}
 .fcount{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--ink);color:var(--bg);font:600 12px var(--mono)}
-.fmenu{position:absolute;right:0;top:100%;z-index:8;margin-top:6px;width:min(340px,calc(100vw - 32px));max-height:min(70vh,560px);overflow:auto;background:#0f0f12;border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 60px rgb(0 0 0/.65);padding:6px}
+.fcount[hidden]{display:none}
+.fmenu{position:absolute;left:0;top:100%;z-index:8;margin-top:6px;width:min(340px,calc(100vw - 32px));max-height:min(70vh,560px);overflow:auto;background:#0f0f12;border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 60px rgb(0 0 0/.65);padding:6px}
 .fsec>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:12px 12px;border-radius:12px;cursor:pointer;font-weight:600}.fsec>summary::-webkit-details-marker{display:none}.fsec>summary:hover{background:var(--card)}
 .fsec>summary small{margin-left:auto;color:var(--mute);font-weight:400;font-size:14px;text-align:right}.fsec>summary::after{content:"";flex:none;width:7px;height:7px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:translateY(-2px) rotate(45deg);transition:transform .2s}.fsec[open]>summary::after{transform:translateY(1px) rotate(-135deg)}
 .fsec+.fsec{border-top:1px solid var(--line)}.fopts{display:grid;padding:0 6px 8px}
@@ -711,6 +712,10 @@ $('fMenu').addEventListener('click',e=>{const b=e.target.closest('button[data-s]
   if(k==='reset'){$('sort').value='val';$('metric').value='trend';$('langF').value='';Object.assign(ls,{sort:'val',metric:'trend',langF:'',group:false});$('grpBtn').setAttribute('aria-pressed','false');saveLs();render();return}
   if(k==='grp'){if(!!v!==!!ls.group)$('grpBtn').click();return}
   $(k).value=v;$(k).onchange()});
+// Keep the panel inside the screen wherever the button ends up (left or right of the row).
+function placeFilt(){const f=$('filt'),m=$('fMenu');if(!f.open)return;const r=f.getBoundingClientRect(),W=document.documentElement.clientWidth,w=Math.min(340,W-32);
+  m.style.width=w+'px';m.style.left=(Math.max(16,Math.min(r.left,W-16-w))-r.left)+'px'}
+$('filt').addEventListener('toggle',placeFilt);addEventListener('resize',placeFilt);
 document.addEventListener('click',e=>{if($('filt').open&&e.target.isConnected&&!$('filt').contains(e.target))$('filt').open=false});
 if($('copyBtn'))$('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('promptTxt').textContent);$('copyMsg').textContent='Copiada. Pégala en un chat con Claude.'}catch(e){$('copyMsg').textContent='No se pudo copiar: selecciona el texto y cópialo.'}};
 
