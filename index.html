@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mi colección</title>
+<title>TCG</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
@@ -236,7 +236,7 @@ dialog::backdrop{background:rgb(0 0 0/.6);-webkit-backdrop-filter:blur(6px);back
 <body>
 <header class="band hero"><div class="acct" id="acct"><span id="acctWho"></span><button type="button" id="acctBtn">Entrar</button></div><div class="in hgrid">
   <div>
-    <h1 class="word">Mi colección</h1><span class="rbtag" id="rbtag">Riftbound · League of Legends</span>
+    <h1 class="word">TCG</h1><span class="rbtag" id="rbtag">Riftbound · League of Legends</span>
     <p class="sub" id="status">Conectando con tu colección…</p>
     <div class="seg gamesel" id="gameSeg" role="group" aria-label="Juego"><button type="button" data-g="all">Todo</button><button type="button" data-g="pk">Pokémon</button><button type="button" data-g="rb">Riftbound</button></div>
     <div class="tag">
@@ -462,7 +462,7 @@ const isRbSet=s=>!!s&&s[3]==='Riftbound';
 const gameOf=c=>c.game==='rb'||isRbSet(setById.get(c.setId))?'rb':'pk';
 const GAME=()=>ls.game==='pk'||ls.game==='rb'?ls.game:'all';
 const inGame=c=>GAME()==='all'||gameOf(c)===GAME();
-const setGame=g=>{ls.game=g==='pk'||g==='rb'?g:'all';const rb=GAME()==='rb',ha=$('heroArt');document.documentElement.dataset.game=rb?'rb':GAME()==='all'?'all':'pk';const tg=$('rbtag');if(tg)tg.innerHTML=rb?'Riftbound · League of Legends':GAME()==='all'?'<b>Pokémon</b> × <i>Riftbound</i>':'Pokémon TCG';if(ha){const src=rb?'img/rb-arte.svg':'img/hero-arte.jpg';if(ha.getAttribute('src')!==src){ha.src=src;ha.alt=rb?'Cristal hextech dentro de anillos de runas doradas sobre el cielo nocturno de Runeterra':'Ilustración de Charizard, Psyduck, Ivysaur y otros Pokémon en plena batalla'}}document.title=rb?'Mi colección Riftbound':GAME()==='all'?'Mi colección':'Mi colección Pokémon';document.querySelectorAll('#gameSeg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.g===GAME())))};
+const setGame=g=>{ls.game=g==='pk'||g==='rb'?g:'all';const rb=GAME()==='rb',ha=$('heroArt');document.documentElement.dataset.game=rb?'rb':GAME()==='all'?'all':'pk';const tg=$('rbtag');if(tg)tg.innerHTML=rb?'Riftbound · League of Legends':GAME()==='all'?'<b>Pokémon</b> × <i>Riftbound</i>':'Pokémon TCG';if(ha){const src=rb?'img/rb-arte.svg':'img/hero-arte.jpg';if(ha.getAttribute('src')!==src){ha.src=src;ha.alt=rb?'Cristal hextech dentro de anillos de runas doradas sobre el cielo nocturno de Runeterra':'Ilustración de Charizard, Psyduck, Ivysaur y otros Pokémon en plena batalla'}}document.title=rb?'TCG · Riftbound':GAME()==='all'?'TCG':'TCG · Pokémon';document.querySelectorAll('#gameSeg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.g===GAME())))};
 const FLAGS={
 'Español':'<rect width="30" height="20" fill="#c60b1e"/><rect y="5" width="30" height="10" fill="#ffc400"/>',
 'Inglés':'<rect width="30" height="20" fill="#012169"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0L30 20M30 0L0 20" stroke="#c8102e" stroke-width="1.6"/><path d="M15 0v20M0 10h30" stroke="#fff" stroke-width="6"/><path d="M15 0v20M0 10h30" stroke="#c8102e" stroke-width="3.4"/>',

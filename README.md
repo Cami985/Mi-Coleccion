@@ -1,4 +1,4 @@
-# Mi colección
+# TCG
 
 Mi colección de cartas Pokémon y Riftbound, con su valor de mercado.
 
