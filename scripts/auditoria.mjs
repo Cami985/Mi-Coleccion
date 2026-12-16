@@ -105,6 +105,85 @@ if (process.env.GITHUB_REPOSITORY) {
   } catch (e) { avisos.push(`No se pudo revisar GitHub Actions: ${e.message.split("\n")[0]}`); }
 }
 
+// 5. Security, as an anonymous visitor (only with the public key of config.js, like any visitor).
+// Each test must be refused; if one works, the database rules have a hole. Nothing here changes data
+// unless the rules are already broken, and then the report says what to clean up.
+// Skipped outside GitHub Actions: a proxy that adds the secret key would make every test look broken.
+if (process.env.GITHUB_ACTIONS) {
+  const seg = s => `🔒 ${s}`;
+  const antes = errores.length;
+  try {
+    const cfg = {}; vm.createContext(cfg);
+    vm.runInContext(fs.readFileSync("config.js", "utf8").replace("window.MC_CONFIG", "this.c"), cfg);
+    const { url: SB, key: KEY } = cfg.c;
+    const USUARIO = process.env.USUARIO || "carles";
+    const pedir = async (ruta, { metodo = "GET", cuerpo, cab = {} } = {}) => {
+      const r = await fetch(SB + ruta, { method: metodo, headers: { apikey: KEY, Authorization: `Bearer ${KEY}`,
+        "Content-Type": "application/json", Prefer: "return=representation", ...cab },
+        body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo) });
+      const texto = await r.text(); let json = null; try { json = JSON.parse(texto); } catch {}
+      return { status: r.status, json, texto };
+    };
+    const filas = r => r.status < 300 && Array.isArray(r.json) ? r.json : [];
+
+    // The key in config.js must be the public one, and no secret key may be in the published files.
+    if (!/^sb_publishable_/.test(KEY) && !/"role":"anon"/.test(Buffer.from(KEY.split(".")[1] || "", "base64").toString()))
+      errores.push(seg("La clave de `config.js` no es la pública (publishable/anon). ¡Cámbiala ya y regenera la secreta en Supabase!"));
+    for (const f of ["", "config.js", "entrar.html"]) {
+      const t = await (await fetch(BASE + f)).text();
+      if (/sb_secret_|service_role/.test(t)) errores.push(seg(`La web publicada (\`${f || "index.html"}\`) contiene una clave secreta de Supabase. Regenérala en Supabase y quítala del código.`));
+    }
+
+    // Emails and passwords: Supabase's internal user tables must not be reachable.
+    const authRest = await pedir("/rest/v1/users?select=email", { cab: { "Accept-Profile": "auth" } });
+    if (authRest.status < 300) errores.push(seg("Se pueden leer los emails de los usuarios (tabla interna auth.users) sin iniciar sesión."));
+    const admin = await pedir("/auth/v1/admin/users");
+    if (admin.status < 300) errores.push(seg("La administración de usuarios de Supabase responde con la clave pública: se verían todos los emails."));
+
+    // Profiles cannot be listed; a public one is only found by its exact name, and only with user_id and slug.
+    const perfiles = await pedir("/rest/v1/profiles?select=*");
+    if (filas(perfiles).length) errores.push(seg(`Sin iniciar sesión se puede listar la tabla de perfiles (${filas(perfiles).length} perfiles visibles).`));
+    for (const comodin of ["%", "*", "_", ""]) {
+      const r = await pedir("/rest/v1/rpc/profile_by_slug", { metodo: "POST", cuerpo: { s: comodin } });
+      if (filas(r).length) errores.push(seg(`\`profile_by_slug\` devuelve perfiles con el comodín «${comodin}»: se pueden descubrir usuarios.`));
+    }
+    const yo = await pedir("/rest/v1/rpc/profile_by_slug", { metodo: "POST", cuerpo: { s: USUARIO } });
+    if (!filas(yo).length) avisos.push(seg(`\`profile_by_slug\` no encuentra la colección pública «${USUARIO}» (¿ya no es pública o cambió el nombre?).`));
+    else if (Object.keys(filas(yo)[0]).some(k => !["user_id", "slug"].includes(k)))
+      errores.push(seg(`\`profile_by_slug\` devuelve más datos de los necesarios: ${Object.keys(filas(yo)[0]).join(", ")}`));
+    const miId = filas(yo)[0]?.user_id;
+
+    // Cards: nothing without the exact name of a public collection, and only that collection.
+    const sinNombre = await pedir("/rest/v1/docs?select=user_id&limit=50");
+    if (filas(sinNombre).length) errores.push(seg(`Sin iniciar sesión y sin nombre de colección se pueden leer ${filas(sinNombre).length}+ documentos de cartas.`));
+    const otro = await pedir("/rest/v1/docs?select=user_id&limit=50", { cab: { "x-tcg-user": "no-existe-auditoria" } });
+    if (filas(otro).length) errores.push(seg("Pidiendo una colección que no existe se leen cartas de alguien."));
+    if (miId) {
+      const mia = await pedir("/rest/v1/docs?select=user_id&limit=1000", { cab: { "x-tcg-user": USUARIO } });
+      if (!filas(mia).length) avisos.push(seg(`La colección pública «${USUARIO}» no devuelve ninguna carta.`));
+      if (filas(mia).some(d => d.user_id !== miId)) errores.push(seg(`Pidiendo la colección «${USUARIO}» también llegan cartas de otros usuarios.`));
+    }
+
+    // Writing without a session must always be refused.
+    const insertar = await pedir("/rest/v1/docs", { metodo: "POST",
+      cuerpo: { user_id: miId || "00000000-0000-0000-0000-000000000000", coll: "cards", id: "auditoria-prueba", data: {} } });
+    if (insertar.status < 300) errores.push(seg("¡Sin iniciar sesión se pueden añadir cartas a una colección! Borra la carta de prueba «auditoria-prueba» que ha creado la auditoría."));
+    if (miId) {
+      const cambiar = await pedir(`/rest/v1/profiles?user_id=eq.${miId}`, { metodo: "PATCH", cuerpo: { public: true } });
+      if (filas(cambiar).length) errores.push(seg("¡Sin iniciar sesión se puede modificar un perfil! (la prueba no cambió nada: puso «público» en un perfil que ya lo era)."));
+    }
+    const subir = await fetch(`${SB}/storage/v1/object/img/auditoria-prueba.txt`, { method: "POST",
+      headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "text/plain" }, body: "prueba" });
+    if (subir.status < 300) errores.push(seg("¡Sin iniciar sesión se pueden subir archivos a la carpeta de imágenes! Borra «auditoria-prueba.txt» del bucket img."));
+
+    // Sign-up must require confirming the email.
+    const ajustes = await (await fetch(`${SB}/auth/v1/settings`, { headers: { apikey: KEY } })).json();
+    if (ajustes.mailer_autoconfirm) avisos.push(seg("La confirmación por email está desactivada: alguien podría registrarse con el email de otra persona."));
+
+    if (errores.length === antes) ok.push(seg("Seguridad: no se pueden leer emails ni listar perfiles, las colecciones solo se ven por su nombre exacto, sin sesión no se puede escribir nada y la web no expone claves secretas."));
+  } catch (e) { avisos.push(seg(`No se pudieron hacer las comprobaciones de seguridad: ${e.message.split("\n")[0]}`)); }
+}
+
 const estado = errores.length ? "❌ Hay errores" : avisos.length ? "⚠️ Todo funciona, con avisos" : "✅ Todo correcto";
 const lista = a => a.map(x => `- ${x}`).join("\n");
 const md = `## Auditoría semanal — ${new Date().toISOString().slice(0, 10)}\n\n**${estado}** (web revisada: ${BASE})\n\n` +

@@ -36,6 +36,7 @@ jobs:
           echo "codigo=$?" >> "$GITHUB_OUTPUT"
           cat auditoria.md >> "$GITHUB_STEP_SUMMARY"
       - name: Enviar el informe (comentario en el issue «Informes de auditoría»)
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
