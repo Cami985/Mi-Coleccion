@@ -77,10 +77,15 @@ def ct_blueprint_by_cm(token, pid, set_id):
     s = fetch(TCGDEX + "/sets/" + urllib.parse.quote(set_id)) if set_id else None
     if not (token and pid and s):
         return None
-    exps = ct_get(token, "/expansions") or []
-    for e in exps:
-        if str(e.get("name", "")).strip().lower() != s["name"].strip().lower():
-            continue
+    exps = [e for e in (ct_get(token, "/expansions") or []) if e.get("game_id") in (None, 5)]
+    name = s["name"].strip().lower()
+    cand = [e for e in exps if str(e.get("name", "")).strip().lower() == name]
+    if not cand:
+        # Names differ between TCGdex and CardTrader (e.g. "30th Classic Collection" is inside
+        # CardTrader's "30th Celebration"): try the expansions that share the first word.
+        w = name.split()[0] if name.split() else ""
+        cand = [e for e in exps if w and str(e.get("name", "")).strip().lower().split()[:1] == [w]][:8]
+    for e in cand:
         for b in ct_get(token, "/blueprints/export?expansion_id=%s" % e["id"]) or []:
             if pid in (b.get("card_market_ids") or []):
                 return b["id"]
@@ -275,12 +280,35 @@ def same_art(c, tid, pid):
     return sorted(best)[0][1] if best else None
 
 LAST_TID = [None]
+LAST_CARD = [{}]
+
+def pk_tp(card, reverse):
+    """TCGplayer price (USD market price, also in EUR) from TCGdex for this print, or None."""
+    fx = usd_eur()
+    if not (card and fx):
+        return None
+    vs = card.get("variants_detailed") or []
+    if vs:
+        # Per print: the variant of the same finish (reverse or not); for a normal copy any other finish will do.
+        pref = [v for v in vs if (v.get("type") == "reverse") == bool(reverse)] + ([] if reverse else vs)
+        tabs = [((v.get("pricing") or {}).get("tcgplayer") or {}) for v in pref]
+    else:
+        t = (card.get("pricing") or {}).get("tcgplayer") or {}
+        tabs = [{k: q for k, q in t.items() if ("reverse" in k.lower()) == bool(reverse)}]
+    for t in tabs:
+        for k, q in t.items():
+            usd = next((q[n] for n in ("marketPrice", "midPrice", "lowPrice") if (q.get(n) or 0) > 0), None) if isinstance(q, dict) else None
+            if usd:
+                return {"usd": usd, "eur": round(usd * fx, 2), "rate": fx, "variant": k, "src": "tcgdex",
+                        "pid": q.get("productId")}
+    return None
 
 def cardmarket_id(c):
     """Returns (Cardmarket idProduct, CardTrader blueprint id, reason if not found); LAST_TID[0] = TCGdex id."""
     tid, why = tcgdex_id(c) if (c.get("setId") or not c.get("cmId")) else (None, None)
     LAST_TID[0] = tid
     card = fetch(TCGDEX + "/cards/" + urllib.parse.quote(tid)) or {} if tid else {}
+    LAST_CARD[0] = card
     vs = card.get("variants_detailed") or []
     pref = [v for v in vs if (v.get("type") == "reverse") == bool(c.get("reverse"))] + vs
     bp = next(((v.get("thirdParty") or {}).get("cardtrader") for v in pref if (v.get("thirdParty") or {}).get("cardtrader")), None)
@@ -495,6 +523,7 @@ def main(src, dst, existing=None, imgdir=None):
             bp = ct_blueprint_by_cm(token, pid, c.get("setId"))
         ct = ct_price(token, bp, c)
         tid = LAST_TID[0]
+        tp = pk_tp(LAST_CARD[0] if tid else None, c.get("reverse"))
         # Picture: keep the one already uploaded for this same card and language, else download it
         # to imgdir/<cardId>.webp; Claude uploads it as an artifact asset and writes its url as `img`.
         o = old.get(c["id"]) or {}
@@ -531,12 +560,12 @@ def main(src, dst, existing=None, imgdir=None):
             v = float(est["eur"])
             out[c["id"]] = {"ok": True, "est": True, "pid": pid, "cmName": est.get("src") or "Estimación manual",
                             "rev": False, "trend": v, "avg": None, "low": None, "avg1": None, "avg7": None,
-                            "avg30": None, "upd": est.get("d"), "bp": bp, "ct": ct, "at": now, **pic}
+                            "avg30": None, "upd": est.get("d"), "bp": bp, "ct": ct, "tp": tp, "at": now, **pic}
             ok += 1
             total += v * (c.get("qty") or 1)
             continue
         if not g:
-            doc = {"ok": False, "why": why, "pid": pid, "bp": bp, "ct": ct, "at": now, **pic}
+            doc = {"ok": False, "why": why, "pid": pid, "bp": bp, "ct": ct, "tp": tp, "at": now, **pic}
             v, k = ref_value(doc)
             if v:
                 doc["key"] = k
@@ -552,7 +581,7 @@ def main(src, dst, existing=None, imgdir=None):
         doc = {"ok": True, "pid": pid, "cmName": (P.get(pid) or {}).get("name"), "rev": bool(sfx),
                "trend": pick("trend"), "avg": pick("avg"), "low": pick("low"),
                "avg1": pick("avg1"), "avg7": pick("avg7"), "avg30": pick("avg30"),
-               "upd": guide.get("createdAt"), "bp": bp, "ct": ct, "at": now, **pic}
+               "upd": guide.get("createdAt"), "bp": bp, "ct": ct, "tp": tp, "at": now, **pic}
         if not (doc["trend"] or doc["avg30"] or doc["avg"]) and doc["low"] and not sfx:
             # No sales yet on Cardmarket (no trend/averages): use the cheapest copy for sale there.
             doc.update(trend=doc["low"], lowOnly=True)
