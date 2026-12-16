@@ -2,7 +2,7 @@ name: Auditoría semanal
 
 # Revisa cada lunes que la web funciona (sin IA): sintaxis del código, datos del catálogo,
 # carga de las páginas en ordenador y móvil, y que los procesos de precios y publicación no fallen.
-# Si encuentra errores abre (o actualiza) un issue en el repositorio, y GitHub te avisa por email.
+# Cada lunes deja el informe como comentario en el issue «Informes de auditoría», y GitHub te lo envía por email.
 on:
   schedule:
     - cron: "23 7 * * 1"     # cada lunes ~08:23 (Madrid, invierno)
@@ -35,17 +35,19 @@ jobs:
           node scripts/auditoria.mjs "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
           echo "codigo=$?" >> "$GITHUB_OUTPUT"
           cat auditoria.md >> "$GITHUB_STEP_SUMMARY"
-      - name: Avisar con un issue si hay errores
-        if: steps.auditar.outputs.codigo != '0'
+      - name: Enviar el informe (comentario en el issue «Informes de auditoría»)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          num=$(gh api "repos/${{ github.repository }}/issues?state=open&labels=auditoria" --jq '.[0].number // empty')
-          if [ -n "$num" ]; then
-            gh api "repos/${{ github.repository }}/issues/$num/comments" -F body=@auditoria.md > /dev/null
-          else
-            gh api "repos/${{ github.repository }}/labels" -f name=auditoria -f color=d73a4a > /dev/null 2>&1 || true
-            gh api "repos/${{ github.repository }}/issues" -f title="Auditoría semanal: hay errores en la web" \
-              -F body=@auditoria.md -f "labels[]=auditoria" > /dev/null
+          repo="${{ github.repository }}"
+          num=$(gh api "repos/$repo/issues?state=open&labels=informe-auditoria" --jq '.[0].number // empty')
+          if [ -z "$num" ]; then
+            gh api "repos/$repo/labels" -f name=informe-auditoria -f color=0e8a16 > /dev/null 2>&1 || true
+            num=$(gh api "repos/$repo/issues" -f title="Informes de auditoría" \
+              -f body="Cada lunes la auditoría semanal añade aquí su informe como comentario, y GitHub te lo envía por email. No cierres este issue." \
+              -f "labels[]=informe-auditoria" --jq .number)
           fi
-          exit 1
+          gh api "repos/$repo/issues/$num/comments" -F body=@auditoria.md > /dev/null
+      - name: Marcar la ejecución en rojo si hay errores
+        if: steps.auditar.outputs.codigo != '0'
+        run: exit 1
