@@ -2,20 +2,28 @@ name: Configurar bot de Telegram
 
 # Ejecútalo a mano una vez (Actions → «Configurar bot de Telegram» → Run workflow) después de
 # publicar la función telegram-bot en Supabase. Conecta el bot con la función y le pone el menú de órdenes.
-# Usa los secretos del repositorio TELEGRAM_TOKEN; el token nunca se muestra en el registro.
+# Con «solo_comprobar» no cambia nada: muestra el estado de la conexión y hace una prueba (te llega /ayuda).
+# Usa el secreto del repositorio TELEGRAM_TOKEN; el token nunca se muestra en el registro.
 on:
   workflow_dispatch:
+    inputs:
+      solo_comprobar:
+        description: "Solo comprobar (no reconfigura el bot)"
+        type: boolean
+        default: false
 
 permissions: {}
 
 jobs:
   configurar:
     runs-on: ubuntu-latest
+    env:
+      TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      FUNCION: https://ldjxonmaqorxgfcrdpfn.supabase.co/functions/v1/telegram-bot
     steps:
       - name: Conectar el bot con la función de Supabase
-        env:
-          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          FUNCION: https://ldjxonmaqorxgfcrdpfn.supabase.co/functions/v1/telegram-bot
+        if: ${{ !inputs.solo_comprobar }}
         run: |
           if [ -z "$TELEGRAM_TOKEN" ]; then echo "Falta el secreto TELEGRAM_TOKEN"; exit 1; fi
           # Misma clave que comprueba la función: sha256 del token del bot.
@@ -27,6 +35,17 @@ jobs:
           curl -sS --fail-with-body "$api/setMyCommands" -H "Content-Type: application/json" -d '{"commands":[
             {"command":"auditoria","description":"Lanzar la auditoría ahora"},
             {"command":"estado","description":"Ver el último informe"},
+            {"command":"usuarios","description":"Usuarios de la web"},
+            {"command":"almacenamiento","description":"Espacio ocupado en Supabase y GitHub"},
             {"command":"ayuda","description":"Lista de órdenes"}]}'
           echo
-          curl -sS "$api/getWebhookInfo"
+      - name: Comprobar la conexión
+        run: |
+          echo "== Estado del webhook en Telegram (last_error_message = último fallo al llamar a la función)"
+          curl -sS "https://api.telegram.org/bot${TELEGRAM_TOKEN}/getWebhookInfo"
+          echo
+          echo "== Prueba: se envía a la función un /ayuda como si viniera de Telegram"
+          clave=$(printf '%s' "$TELEGRAM_TOKEN" | sha256sum | cut -d' ' -f1)
+          curl -sS -w "\nRespuesta de la función: HTTP %{http_code}\n" -X POST "$FUNCION" \
+            -H "Content-Type: application/json" -H "X-Telegram-Bot-Api-Secret-Token: $clave" \
+            -d "{\"message\":{\"chat\":{\"id\":${TELEGRAM_CHAT_ID:-0}},\"text\":\"/ayuda\"}}"

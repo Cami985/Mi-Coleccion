@@ -1,12 +1,16 @@
 // Bot de Telegram de la auditoría (sin IA): responde a órdenes fijas.
 //   /auditoria → lanza ahora la auditoría en GitHub Actions (el informe llega por Telegram en unos minutos)
 //   /estado    → envía el último informe
+//   /usuarios  → cuántos usuarios tiene la web y cuántos han entrado últimamente
+//   /almacenamiento → cuánto ocupan la base de datos, las imágenes y el repositorio de GitHub
 //   /ayuda     → lista de órdenes
 //
 // Secretos de la función (Supabase → Edge Functions → Secrets):
 //   TELEGRAM_TOKEN    token del bot (de @BotFather)
 //   TELEGRAM_CHAT_ID  tu chat: el bot ignora a cualquier otra persona
 //   GITHUB_TOKEN      token de GitHub con permiso «Actions: read and write» solo en el repositorio tcg
+// Supabase ya da a la función su propia dirección y clave secreta (no hay que añadirlas): las usa
+// /usuarios y /almacenamiento para llamar a bot_estadisticas() (supabase/estadisticas.sql).
 // Seguridad: Telegram firma cada llamada con una clave derivada del token del bot (la configura
 // el workflow «Configurar bot de Telegram»), así que nadie más puede hacerse pasar por Telegram.
 
@@ -15,6 +19,76 @@ const WORKFLOW = "auditoria.yml";
 const TOKEN = Deno.env.get("TELEGRAM_TOKEN") ?? "";
 const CHAT = Deno.env.get("TELEGRAM_CHAT_ID") ?? "";
 const GH = Deno.env.get("GITHUB_TOKEN") ?? "";
+const SB_URL = Deno.env.get("SUPABASE_URL") ?? "";
+// Clave secreta del proyecto: la nueva (SUPABASE_SECRET_KEYS) o, si no existe, la antigua service_role.
+function claveSecreta(): string {
+  try {
+    const nuevas = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+    const primera = Object.values(nuevas)[0];
+    if (typeof primera === "string" && primera) return primera;
+  } catch { /* sin claves nuevas */ }
+  return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+}
+
+// Límites del plan gratuito, para dar el porcentaje usado.
+const LIMITE_BD = 500 * 1024 ** 2;        // 500 MB de base de datos
+const LIMITE_IMAGENES = 1024 ** 3;        // 1 GB de almacenamiento de archivos
+const LIMITE_REPO = 1024 ** 3;            // GitHub recomienda repositorios de menos de 1 GB
+
+function tamano(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} KB`;
+  if (bytes < 1024 ** 3) return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
+  return `${(bytes / 1024 ** 3).toFixed(2)} GB`;
+}
+const pct = (usado: number, limite: number) => `${((usado / limite) * 100).toFixed(1)} %`;
+
+async function estadisticas(): Promise<Record<string, number>> {
+  const clave = claveSecreta();
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/bot_estadisticas`, {
+    method: "POST",
+    headers: { apikey: clave, Authorization: `Bearer ${clave}`, "Content-Type": "application/json" },
+    body: "{}",
+  });
+  if (r.status === 404) throw new Error("falta ejecutar supabase/estadisticas.sql en el SQL Editor de Supabase");
+  if (!r.ok) throw new Error(`Supabase respondió ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  return await r.json();
+}
+
+async function usuarios(): Promise<string> {
+  const e = await estadisticas();
+  return [
+    "👥 Usuarios de la web",
+    `Registrados: ${e.usuarios} (con el email confirmado: ${e.confirmados})`,
+    `Han entrado en los últimos 7 días: ${e.activos_7d}`,
+    `Han entrado en los últimos 30 días: ${e.activos_30d}`,
+    `Nuevos en los últimos 30 días: ${e.nuevos_30d}`,
+    "",
+    `Con nombre de usuario: ${e.perfiles} (colección pública: ${e.publicos})`,
+    `Con alguna carta guardada: ${e.con_cartas}`,
+    `Cartas guardadas entre todos: ${e.cartas_total} (${e.cartas_distintas} distintas)`,
+  ].join("\n");
+}
+
+async function almacenamiento(): Promise<string> {
+  const e = await estadisticas();
+  const lineas = [
+    "💾 Almacenamiento",
+    "",
+    "Supabase (plan gratuito):",
+    `• Base de datos: ${tamano(e.bd_bytes)} de 500 MB (${pct(e.bd_bytes, LIMITE_BD)})`,
+    `   – de ello, cartas, precios e histórico: ${tamano(e.docs_bytes)}`,
+    `• Imágenes: ${tamano(e.imagenes_bytes)} de 1 GB (${pct(e.imagenes_bytes, LIMITE_IMAGENES)}), ${e.imagenes_archivos} archivos`,
+  ];
+  try {
+    const repo = await (await github("")).json();
+    const bytes = (repo.size ?? 0) * 1024;   // GitHub lo da en KB
+    lineas.push("", "GitHub:", `• Repositorio (código y web): ${tamano(bytes)} de 1 GB recomendado (${pct(bytes, LIMITE_REPO)})`);
+  } catch {
+    lineas.push("", "GitHub: no se pudo consultar el tamaño del repositorio.");
+  }
+  return lineas.join("\n");
+}
 
 // Misma clave que calcula el workflow: sha256 del token del bot, en hexadecimal.
 async function claveWebhook(): Promise<string> {
@@ -66,7 +140,8 @@ async function ultimoInforme(): Promise<string> {
   return `${texto.slice(0, 3500)}\n\nInforme completo: ${c.html_url}`;
 }
 
-const AYUDA = "Órdenes:\n/auditoria – lanza la auditoría ahora\n/estado – último informe\n/ayuda – esta lista";
+const AYUDA = "Órdenes:\n/auditoria – lanza la auditoría ahora\n/estado – último informe\n" +
+  "/usuarios – usuarios de la web\n/almacenamiento – espacio ocupado en Supabase y GitHub\n/ayuda – esta lista";
 
 Deno.serve(async (req) => {
   // Solo Telegram, con la clave correcta, y solo mensajes de tu chat.
@@ -82,6 +157,8 @@ Deno.serve(async (req) => {
   try {
     if (orden === "/auditoria") await responder(await lanzarAuditoria());
     else if (orden === "/estado") await responder(await ultimoInforme());
+    else if (orden === "/usuarios") await responder(await usuarios());
+    else if (orden === "/almacenamiento") await responder(await almacenamiento());
     else await responder(AYUDA);
   } catch (e) {
     await responder(`Algo ha fallado: ${e instanceof Error ? e.message : e}`);
