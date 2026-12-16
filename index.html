@@ -213,6 +213,8 @@ dialog::backdrop{background:rgb(0 0 0/.6);-webkit-backdrop-filter:blur(6px);back
 @media(prefers-reduced-motion:reduce){.tag::before{animation:none}.art img,.fan .fc img,.tile .pic img,.th,.tile .pic{transition:none}.tile .pic:hover,.tile .pic:hover img{transform:none}}
 @media(hover:none){.tile .pic img,.th{filter:grayscale(.35)}}
 @media(max-width:760px){.rbtag{order:1;margin-top:-10px}.art{transform:none}:root[data-game=rb] .art img{object-position:50% 44%}:root[data-game=all] .art2{clip-path:polygon(55% 0,100% 0,100% 100%,45% 100%)}:root[data-game=all] .art::after{background:linear-gradient(-80deg,transparent calc(50% - .5px),rgb(255 255 255/.7) calc(50% - .5px),rgb(255 255 255/.7) calc(50% + .5px),transparent calc(50% + .5px));transform:none}}
+.flag{position:absolute;top:7px;left:7px;z-index:1;display:block;width:24px;height:16px;border-radius:3px;overflow:hidden;box-shadow:0 0 0 1px rgb(0 0 0/.35),0 2px 6px rgb(0 0 0/.45)}.flag svg{display:block;width:100%;height:100%}
+.pill .flag{position:static;display:inline-block;width:18px;height:12px;margin-right:5px;vertical-align:-1px;box-shadow:0 0 0 1px rgb(0 0 0/.3)}
 /* Read-only for anyone but the owner: editing controls and the update notes are hidden (writes are owner-only anyway). */
 .ro :is(#addBtn,#camBtn,.lnk.add,.lnk.del,.lnk[data-e],.upd,#delta,.pulse,.chg){display:none!important}.ro .tile .pic{cursor:default}
 /* Account: a quiet pill top-right of the header */
@@ -258,8 +260,9 @@ dialog::backdrop{background:rgb(0 0 0/.6);-webkit-backdrop-filter:blur(6px);back
       <option value="val">Más valiosas</option><option value="name">Nombre A–Z</option><option value="set">Set</option><option value="new">Añadidas recientemente</option>
     </select>
     <select id="metric" aria-label="Precio de referencia">
-      <option value="trend">Precio tendencia</option><option value="avg30">Media 30 días</option><option value="avg7">Media 7 días</option><option value="low">Precio desde</option><option value="tp">TCGplayer (EE. UU., en €)</option><option value="lang">En mi idioma (CardTrader)</option>
+      <option value="trend">Precio tendencia</option><option value="avg30">Media 30 días</option><option value="avg7">Media 7 días</option><option value="low">Precio desde</option><option value="tp">TCGplayer (EE. UU., en €)</option><option value="lang">Según el idioma de cada carta</option>
     </select>
+    <select id="langF" aria-label="Idioma"><option value="">Todos los idiomas</option></select>
     <button type="button" id="grpBtn" aria-pressed="false">Por sets</button>
     <div class="seg" id="viewSeg" role="group" aria-label="Vista"><button type="button" data-v="list" aria-label="Vista de lista" title="Lista"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><g fill="currentColor"><rect x="2" y="3" width="3" height="3" rx="1"/><rect x="7" y="3.5" width="11" height="2" rx="1"/><rect x="2" y="8.5" width="3" height="3" rx="1"/><rect x="7" y="9" width="11" height="2" rx="1"/><rect x="2" y="14" width="3" height="3" rx="1"/><rect x="7" y="14.5" width="11" height="2" rx="1"/></g></svg></button><button type="button" data-v="grid" aria-label="Vista de fotos" title="Fotos"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><g fill="currentColor"><rect x="2" y="2" width="7" height="7" rx="1.5"/><rect x="11" y="2" width="7" height="7" rx="1.5"/><rect x="2" y="11" width="7" height="7" rx="1.5"/><rect x="11" y="11" width="7" height="7" rx="1.5"/></g></svg></button></div>
     <button type="button" id="camBtn" hidden title="Haz una foto a una carta y Claude la identifica">📷 Añadir con foto</button><input type="file" id="camIn" accept="image/*" capture="environment" hidden><button class="pri" id="addBtn">+ Añadir carta</button>
@@ -426,7 +429,7 @@ const LNAME={'Español':'en español','Inglés':'en inglés','Japonés':'en japo
 const ctLow=p=>p&&p.ct&&p.ct.low>0&&(!p.ct.cur||p.ct.cur==='EUR')?p.ct.low:null;
 let ls={};try{ls=JSON.parse(localStorage.getItem('pkc')||'{}')}catch(e){}
 const saveLs=()=>{try{localStorage.setItem('pkc',JSON.stringify(ls))}catch(e){}};
-$('metric').value=ls.metric||'trend';$('sort').value=ls.sort||'val';
+$('metric').value=ls.metric||'trend';if(ls.langF)$('langF').innerHTML+='<option selected>'+esc(ls.langF)+'</option>';$('sort').value=ls.sort||'val';
 const imgOf=p=>p&&typeof p.img==='string'&&(p.img.startsWith('/_blob/')||p.img.startsWith('https://'))?p.img:null;
 const setView=v=>{ls.view=v==='grid'?'grid':'list';document.querySelectorAll('#viewSeg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===ls.view)))};setView(ls.view);
 let db=null,cards=new Map(),prices=new Map(),hist=[],status=null,loaded=false,editing=null,undo=null;
@@ -449,9 +452,24 @@ const gameOf=c=>c.game==='rb'||isRbSet(setById.get(c.setId))?'rb':'pk';
 const GAME=()=>ls.game==='pk'||ls.game==='rb'?ls.game:'all';
 const inGame=c=>GAME()==='all'||gameOf(c)===GAME();
 const setGame=g=>{ls.game=g==='pk'||g==='rb'?g:'all';const rb=GAME()==='rb',ha=$('heroArt');document.documentElement.dataset.game=rb?'rb':GAME()==='all'?'all':'pk';const tg=$('rbtag');if(tg)tg.innerHTML=rb?'Riftbound · League of Legends':GAME()==='all'?'<b>Pokémon</b> × <i>Riftbound</i>':'Pokémon TCG';if(ha){const src=rb?'img/rb-arte.svg':'img/hero-arte.jpg';if(ha.getAttribute('src')!==src){ha.src=src;ha.alt=rb?'Cristal hextech dentro de anillos de runas doradas sobre el cielo nocturno de Runeterra':'Ilustración de Charizard, Psyduck, Ivysaur y otros Pokémon en plena batalla'}}document.title=rb?'Mi colección Riftbound':GAME()==='all'?'Mi colección':'Mi colección Pokémon';document.querySelectorAll('#gameSeg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.g===GAME())))};
-function rows(){return [...cards.values()].filter(inGame).map(c=>{const x=pick(c),u=x?x.v:null,q=+c.qty||1;const val=u==null?null:u*q;return{c,u,q,val,s:x?x.s:null}})}
+const FLAGS={
+'Español':'<rect width="30" height="20" fill="#c60b1e"/><rect y="5" width="30" height="10" fill="#ffc400"/>',
+'Inglés':'<rect width="30" height="20" fill="#012169"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0L30 20M30 0L0 20" stroke="#c8102e" stroke-width="1.6"/><path d="M15 0v20M0 10h30" stroke="#fff" stroke-width="6"/><path d="M15 0v20M0 10h30" stroke="#c8102e" stroke-width="3.4"/>',
+'Japonés':'<rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="6" fill="#bc002d"/>',
+'Francés':'<rect width="30" height="20" fill="#ef4135"/><rect width="20" height="20" fill="#fff"/><rect width="10" height="20" fill="#0055a4"/>',
+'Alemán':'<rect width="30" height="20" fill="#ffce00"/><rect width="30" height="13.4" fill="#dd0000"/><rect width="30" height="6.7" fill="#000"/>',
+'Italiano':'<rect width="30" height="20" fill="#ce2b37"/><rect width="20" height="20" fill="#fff"/><rect width="10" height="20" fill="#009246"/>',
+'Portugués':'<rect width="30" height="20" fill="#da291c"/><rect width="12" height="20" fill="#046a38"/><circle cx="12" cy="10" r="3.6" fill="#ffe900" stroke="#da291c" stroke-width=".8"/>',
+'Coreano':'<rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="5" fill="#003478"/><path d="M10 10a5 5 0 0 1 10 0a2.5 2.5 0 0 1-5 0a2.5 2.5 0 0 0-5 0z" fill="#cd2e3a"/><g stroke="#000" stroke-width="1"><path d="M4 4.5l3 -2M5 6l3 -2M6 7.5l3 -2M21 2.5l3 2M22 4l3 2M23 5.5l3 2M4 15.5l3 2M5 14l3 2M6 12.5l3 2M21 17.5l3 -2M22 16l3 -2M23 14.5l3 -2"/></g>',
+'Chino':'<rect width="30" height="20" fill="#ee1c25"/><path d="M5 3l1.2 3.6H10L7 8.8l1.1 3.6L5 10.2 1.9 12.4 3 8.8 0 6.6h3.8z" fill="#ffff00"/><g fill="#ffff00"><circle cx="11" cy="2.5" r="1"/><circle cx="13" cy="4.6" r="1"/><circle cx="13" cy="7.6" r="1"/><circle cx="11" cy="9.6" r="1"/></g>'};
+const flagOf=l=>FLAGS[l]?'<span class="flag" title="'+esc(l)+'" aria-label="'+esc(l)+'"><svg viewBox="0 0 30 20" aria-hidden="true">'+FLAGS[l]+'</svg></span>':'';
+const inLang=c=>!$('langF').value||(c.lang||'')===$('langF').value;
+function langOpts(){if(!cards.size)return;const sel=$('langF'),cur=sel.value,L=[...new Set([...cards.values()].filter(inGame).map(c=>c.lang).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+  const html='<option value="">Todos los idiomas</option>'+L.map(l=>'<option'+(l===cur?' selected':'')+'>'+esc(l)+'</option>').join('');if(sel.innerHTML!==html)sel.innerHTML=html;if(cur&&!L.includes(cur)&&cards.size)sel.value=''}
+function rows(){return [...cards.values()].filter(inGame).filter(inLang).map(c=>{const x=pick(c),u=x?x.v:null,q=+c.qty||1;const val=u==null?null:u*q;return{c,u,q,val,s:x?x.s:null}})}
 
 function render(){
+  langOpts();
   const R=rows(),m=$('metric').value;
   $('metricLbl').textContent=m==='lang'?'Valor en el idioma de cada carta (CardTrader + Cardmarket)':m==='tp'?'Valor en TCGplayer, en euros (+ Cardmarket si falta)':'Valor en Cardmarket ('+MLBL[m]+')';
   const tot=R.reduce((a,r)=>a+(r.val||0),0);
@@ -480,6 +498,7 @@ function render(){
   L.sort(s==='name'?(a,b)=>a.c.name.localeCompare(b.c.name,'es'):s==='set'?(a,b)=>(a.c.setName||'').localeCompare(b.c.setName||'','es')||String(a.c.number).localeCompare(String(b.c.number),'es',{numeric:true}):s==='new'?(a,b)=>(b.c.added||0)-(a.c.added||0):(a,b)=>nv(b.val)-nv(a.val));
   const w=$('listWrap');
   if(!loaded){return}
+  if(!R.length&&$('langF').value){w.innerHTML='<div class="state">No tienes cartas en '+esc($('langF').value.toLowerCase())+'.</div>';$('foot').textContent='';return}
   if(!R.length){w.innerHTML='<div class="state">Tu carpeta está vacía. Pulsa “Añadir carta” para empezar.</div>';$('foot').textContent='';return}
   if(!L.length){w.innerHTML='<div class="state">Ninguna carta coincide con “'+esc(q)+'”.</div>';return}
   const linkOf=(c,p)=>{const pid=/^\d+$/.test(String(c.cmId??''))?c.cmId:(p&&/^\d+$/.test(String(p.pid??''))?p.pid:null);return pid?'https://www.cardmarket.com/es/Pokemon/Products?idProduct='+pid:'https://www.cardmarket.com/es/Pokemon/Products/Search?searchString='+encodeURIComponent(c.name)};
@@ -491,7 +510,7 @@ function render(){
   const block=L=>{if(ls.view==='grid'){
     return '<div class="grid">'+L.map(r=>{const c=r.c,p=prices.get(c.id),im=imgOf(p);
       return '<div class="tile"><button type="button" class="pic" data-e="'+esc(c.id)+'" aria-label="Editar '+esc(c.name)+'">'+(im?'<img src="'+esc(im)+'" alt="'+esc(c.name)+'" loading="lazy">':'<span class="ph">'+esc(c.name)+'</span>')
-      +(r.q>1?'<span class="qbadge">×'+r.q+'</span>':'')
+      +flagOf(c.lang)+(r.q>1?'<span class="qbadge">×'+r.q+'</span>':'')
       +(r.u!=null?'<span class="badge"'+(r.s&&r.s!=='cm'&&(m!=='tp'||r.s!=='tp')&&(m!=='lang'||r.s!=='ct')?' title="Precio de '+esc(SRCN[r.s])+'"':'')+'>'+esc(fmt(r.u))+(r.s&&r.s!=='cm'&&(m!=='tp'||r.s!=='tp')&&(m!=='lang'||r.s!=='ct')?' <small style="font-weight:400">'+esc(SRCN[r.s])+'</small>':'')+(()=>{const ch=change(c,m);return ch&&Math.abs(ch.u)>0.004?' <span style="color:'+(ch.u>0?'#7be0a2':'#ff9a90')+'">'+(ch.u>0?'▲':'▼')+'</span>':''})()+'</span>':'<span class="badge pend">'+(p&&!p.ok?'No encontrada':'Sin precio')+'</span>')+'</button>'
       +'<div class="tn">'+esc(c.name)+'</div><div class="meta">'+esc(c.setName||'Set sin indicar')+(c.number?' · '+esc(c.number):'')+'</div>'
       +'<div class="acts">'+shops(c,p)+'<button class="lnk ico add" data-p="'+esc(c.id)+'" title="Añadir otra igual" aria-label="Añadir otra '+esc(c.name)+'"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/></svg></button><button class="lnk ico del" data-d="'+esc(c.id)+'" title="'+(c.qty>1?'Quitar una':'Quitar carta')+'" aria-label="'+(c.qty>1?'Quitar una ':'Quitar ')+esc(c.name)+'"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg></button></div></div>'}).join('')+'</div>';
@@ -507,7 +526,7 @@ function render(){
     const pc=(r.u!=null?esc(fmt(r.u))+fbk:'<span class="pend">'+(p&&!p.ok?'No encontrada':'Pendiente')+'</span>')+chl+cml+(m==='tp'?'':tpl)+ctl;
     const link=linkOf(c,p),im=imgOf(p);
     return '<tr><td><div class="cw">'+(im?'<img class="th" src="'+esc(im)+'" alt="" loading="lazy">':'<div class="th"></div>')+'<div><div class="cn">'+esc(c.name)+'</div><div class="meta">'+esc(c.setName||'Set sin indicar')+(c.number?' · '+esc(c.number):'')+(c.reverse?' · Reverse':'')+'</div>'+(p&&p.ok&&p.cmName?'<div class="meta">Identificada como: '+esc(p.cmName)+'</div>':p&&!p.ok&&p.why?'<div class="meta">'+esc(p.why)+'</div>':'')+'</div></div></td>'
-    +'<td><span class="pill">'+esc(c.lang)+'</span><span class="pill">'+esc(c.cond)+'</span></td>'
+    +'<td><span class="pill">'+flagOf(c.lang)+esc(c.lang)+'</span><span class="pill">'+esc(c.cond)+'</span></td>'
     +'<td class="r">'+r.q+'</td><td class="r">'+pc+'</td>'
     +'<td class="r"><b>'+(r.val!=null?esc(fmt(r.val)):'—')+'</b></td>'
     +'<td class="acts">'+shops(c,p)+'<button class="lnk" data-e="'+esc(c.id)+'">Editar</button><button class="lnk ico add" data-p="'+esc(c.id)+'" title="Añadir otra igual" aria-label="Añadir otra '+esc(c.name)+'"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/></svg></button><button class="lnk ico del" data-d="'+esc(c.id)+'" title="'+(c.qty>1?'Quitar una':'Quitar carta')+'" aria-label="'+(c.qty>1?'Quitar una ':'Quitar ')+esc(c.name)+'"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg></button></td></tr>'}).join('')+'</tbody></table></div>'};
@@ -667,6 +686,7 @@ $('listWrap').addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d
 $('viewSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b){setView(b.dataset.v);saveLs();render()}});
 setGame(ls.game);$('gameSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(b){setGame(b.dataset.g);saveLs();render();draw()}});
 $('metric').onchange=()=>{ls.metric=$('metric').value;saveLs();render()};
+$('langF').onchange=()=>{ls.langF=$('langF').value;saveLs();render()};
 if($('copyBtn'))$('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('promptTxt').textContent);$('copyMsg').textContent='Copiada. Pégala en un chat con Claude.'}catch(e){$('copyMsg').textContent='No se pudo copiar: selecciona el texto y cópialo.'}};
 
 render();renderStatus();
