@@ -3,7 +3,7 @@ name: Precios
 on:
   schedule:
     - cron: "17 5 * * *"     # cada día ~06:17 (Madrid, invierno): actualización completa + histórico
-    - cron: "*/15 * * * *"   # cada 15 min: solo cartas nuevas o cambiadas (termina enseguida si no hay)
+    - cron: "47 * * * *"     # cada hora: solo cartas nuevas o cambiadas (termina enseguida si no hay)
   workflow_dispatch:
     inputs:
       mode:
@@ -34,7 +34,7 @@ jobs:
         run: |
           if [ -z "$SUPABASE_SECRET_KEY" ]; then echo "Falta el secreto SUPABASE_SECRET_KEY: no se actualiza nada"; exit 0; fi
           [ -n "$CARDTRADER_TOKEN" ] || unset CARDTRADER_TOKEN
-          if [ "${{ github.event.schedule }}" = "*/15 * * * *" ] || [ "${{ inputs.mode }}" = "new" ]; then
+          if [ "${{ github.event.schedule }}" = "47 * * * *" ] || [ "${{ inputs.mode }}" = "new" ]; then
             python -I scripts/sync.py --new
           else
             python -I scripts/sync.py
