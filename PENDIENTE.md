@@ -19,3 +19,16 @@ Idea aprobada, para hacer más adelante.
   - Avisar solo una vez por subida (guardar el último aviso de cada carta).
   - Guardar el porcentaje elegido en `profiles` (nueva columna; habrá que ejecutar un SQL en Supabase).
   - El email del usuario se obtiene con la clave secreta desde la tarea de GitHub, no desde la web.
+
+## Código privado con Cloudflare Pages (gratis)
+
+Aparcado: hacerlo cuando tcgtracker.es ya funcione con GitHub Pages, para no mezclar cambios de DNS.
+
+- **Objetivo:** que el repositorio (el código) sea privado sin pagar GitHub Pro. La web seguiría siendo pública en tcgtracker.es.
+- **Cómo:** conectar Cloudflare Pages a la cuenta de GitHub, publicar desde el repositorio privado (sin paso de compilación,
+  carpeta raíz) y poner el dominio tcgtracker.es en Cloudflare (cambiar los DNS en Hostinger según indique Cloudflare).
+- Las rutas /<usuario> dependen de `404.html` (GitHub Pages lo sirve para páginas que no existen): en Cloudflare habrá que
+  comprobarlo o añadir un `_redirects` equivalente.
+- Las tareas automáticas (precios, catálogo, auditoría) siguen en GitHub Actions: en privado hay 2.000 minutos/mes gratis
+  y se gastan unos 800.
+- Al final: poner el repositorio en privado, quitar el dominio de GitHub Pages y actualizar Supabase (Site URL / Redirect URLs) si cambia algo.
