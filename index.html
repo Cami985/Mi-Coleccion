@@ -244,6 +244,10 @@ button.solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .more>summary::after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .2s}.more[open]>summary::after{transform:translateY(1px) rotate(-135deg)}.more>summary:hover{color:var(--ink)}
 .upd:has(.more:not([open])){padding-block:18px}
 .more #foot{margin:16px 0 22px}.more #foot:empty{display:none}
+/* Floating "back to top" button: shows once you have scrolled down */
+#toTop{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));z-index:9;width:52px;height:52px;min-height:0;padding:0;display:grid;place-items:center;border-radius:50%;background:rgb(242 242 244/.92);color:#09090b;border:1px solid rgb(255 255 255/.4);box-shadow:0 10px 30px rgb(0 0 0/.55);opacity:0;transform:translateY(16px) scale(.9);pointer-events:none;transition:opacity .25s,transform .25s}
+#toTop.on{opacity:1;transform:none;pointer-events:auto}#toTop:hover{background:#fff}
+@media(prefers-reduced-motion:reduce){#toTop{transition:none}}
 /* Read-only for anyone but the owner: editing controls and the update notes are hidden (writes are owner-only anyway). */
 .ro :is(#addBtn,#camBtn,.lnk.add,.lnk.del,.lnk[data-e],.updb,#delta,.pulse,.chg){display:none!important}.ro .tile .pic{cursor:default}
 /* Account: a quiet pill top-right of the header */
@@ -348,6 +352,7 @@ button.solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}
   <div class="scanbox"><img id="scanImg" alt="Tu foto de la carta"><div id="scanOut" aria-live="polite"></div></div>
   <div class="f"><div class="btns"><button type="button" id="scanOther">Otra foto</button><button type="button" id="scanCancel">Cancelar</button><button type="button" class="pri" id="scanOk" disabled>Revisar y añadir</button></div></div>
 </div></dialog>
+<button type="button" id="toTop" aria-label="Volver arriba" title="Volver arriba"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <div id="toast" role="status"><span id="toastT"></span><button id="undoBtn">Deshacer</button></div>
 
 <dialog id="loginDlg"><form method="dialog" id="loginForm"><h2 id="loginTitle">Entrar</h2><label>Email<input id="lEmail" type="email" autocomplete="email" required></label><label>Contraseña<input id="lPass" type="password" autocomplete="current-password" minlength="6" required></label><p id="loginMsg"></p><div class="btns"><button type="button" class="lnk" id="lMode">Crear cuenta</button><button type="button" id="lCancel">Cancelar</button><button class="pri" id="lGo">Entrar</button></div></form></dialog>
@@ -793,6 +798,8 @@ $('filt').addEventListener('toggle',placeFilt);addEventListener('resize',placeFi
 document.addEventListener('click',e=>{if($('filt').open&&e.target.isConnected&&!$('filt').contains(e.target))$('filt').open=false});
 if($('copyBtn'))$('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('promptTxt').textContent);$('copyMsg').textContent='Copiada. Pégala en un chat con Claude.'}catch(e){$('copyMsg').textContent='No se pudo copiar: selecciona el texto y cópialo.'}};
 
+{const tt=$('toTop'),upd=()=>tt.classList.toggle('on',scrollY>600);addEventListener('scroll',upd,{passive:true});upd();
+  tt.onclick=()=>scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
 render();renderStatus();
 (async()=>{
   db=await openDb();
