@@ -1,4 +1,4 @@
--- Estadísticas para el bot de Telegram (pegar entero en Supabase → SQL Editor → Run; se puede ejecutar más de una vez)
+-- Estadísticas para el bot de Telegram, de las dos webs del proyecto: cartas (tcg) y juegos (pegar entero en Supabase → SQL Editor → Run; se puede ejecutar más de una vez)
 --
 -- Una sola función que devuelve números (nunca emails, nombres ni cartas concretas): cuántos usuarios hay,
 -- cuántos han entrado últimamente y cuánto ocupa la base de datos y la carpeta de imágenes.
@@ -20,6 +20,9 @@ as $$
     'cartas_distintas',    (select count(*) from public.docs where coll = 'cards'),
     'cartas_total',        (select coalesce(sum(greatest(coalesce((data->>'qty')::int, 1), 1)), 0)
                               from public.docs where coll = 'cards'),
+    'con_juegos',          (select count(distinct user_id) from public.games),
+    'juegos_total',        (select count(*) from public.games),
+    'games_bytes',         pg_total_relation_size('public.games'),
     'bd_bytes',            pg_database_size(current_database()),
     'docs_bytes',          pg_total_relation_size('public.docs'),
     'imagenes_archivos',   (select count(*) from storage.objects),
