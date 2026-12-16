@@ -239,8 +239,13 @@ button.solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #profDlg .chk{display:flex;gap:10px;align-items:flex-start;color:var(--ink)}#profDlg .chk input{min-height:auto;width:20px;height:20px;margin-top:1px;flex:none}
 .urow{display:flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:#0e0e11;padding-left:16px}.urow span{color:var(--mute);font:400 14px var(--mono);white-space:nowrap}.urow input{border:0;background:none;padding-left:2px;flex:1}
 #profMsg{min-height:1.2em;margin:0;font-size:14px;color:var(--mute)}#profMsg.bad{color:var(--down)}#profDlg .btns{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+/* "Más información": the notes at the bottom, closed by default */
+.more>summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer;color:var(--mute);font:500 13px var(--mono);text-transform:uppercase;letter-spacing:.12em;padding:6px 0;width:max-content}.more>summary::-webkit-details-marker{display:none}
+.more>summary::after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .2s}.more[open]>summary::after{transform:translateY(1px) rotate(-135deg)}.more>summary:hover{color:var(--ink)}
+.upd:has(.more:not([open])){padding-block:18px}
+.more #foot{margin:16px 0 22px}.more #foot:empty{display:none}
 /* Read-only for anyone but the owner: editing controls and the update notes are hidden (writes are owner-only anyway). */
-.ro :is(#addBtn,#camBtn,.lnk.add,.lnk.del,.lnk[data-e],.upd,#delta,.pulse,.chg){display:none!important}.ro .tile .pic{cursor:default}
+.ro :is(#addBtn,#camBtn,.lnk.add,.lnk.del,.lnk[data-e],.updb,#delta,.pulse,.chg){display:none!important}.ro .tile .pic{cursor:default}
 /* Account: a quiet pill top-right of the header */
 .acct{position:absolute;top:14px;right:max(5vw,16px);z-index:3;display:flex;gap:8px;align-items:center;font:500 12px var(--mono);color:var(--mute)}
 .acct button{min-height:34px;padding:0 14px;font-size:13px}
@@ -301,10 +306,9 @@ button.solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}
     <button type="button" id="camBtn" hidden title="Haz una foto a una carta y Claude la identifica">📷 Añadir con foto</button><input type="file" id="camIn" accept="image/*" capture="environment" hidden><button class="pri" id="addBtn">+ Añadir carta</button>
   </div>
   <div id="listWrap"><div class="state">Cargando la colección…</div></div>
-  <p class="note" id="foot"></p>
 </div></main>
 
-<section class="band upd"><div class="in cols">
+<section class="band upd"><div class="in"><details class="more" id="moreInfo"><summary>Más información</summary><p class="note" id="foot"></p><div class="cols updb">
   <div>
     <h2>Actualizar precios</h2>
     <p>Los precios se actualizan solos cada día: una tarea automática en GitHub consulta el índice oficial de precios de Cardmarket (su “Price Guide”), TCGdex, TCGplayer (pasado a euros con el cambio del Banco Central Europeo) y CardTrader, guarda los precios y añade un punto al histórico. Cuando añades una carta, su precio y su imagen aparecen en unos minutos.</p>
@@ -316,7 +320,7 @@ button.solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}
       <li>Es el precio guía de Cardmarket por carta: no distingue idioma ni estado. Una carta en español o en estado “Played” suele venderse por menos.</li>
       <li><b>La referencia es Cardmarket</b>, el mayor mercado europeo. Si una carta no tiene precio allí, se usa su precio en CardTrader y, si tampoco, el de TCGplayer; esas cartas lo indican con “Precio de …”.</li>
       <li>“Tendencia” es la referencia habitual; “Precio desde” es la oferta más barata en cualquier estado.</li>
-      <li><b>Precio en tu idioma:</b> Cardmarket no lo publica, así que sale de CardTrader, otro mercado europeo: la oferta más barata de esa carta en tu idioma y en tu estado o mejor (sin gradeadas). Elige “En mi idioma (CardTrader)” arriba para valorar la colección así; si una carta no tiene ofertas en su idioma se usa el precio de Cardmarket. Necesita tu clave gratuita de la API de CardTrader, guardada como secreto en GitHub.</li>
+      <li><b>Precio en tu idioma:</b> Cardmarket no lo publica, así que sale de CardTrader, otro mercado europeo: la oferta más barata de esa carta en tu idioma y en tu estado o mejor (sin gradeadas). Elige “Según el idioma de cada carta” en Filtros para valorar la colección así; si una carta no tiene ofertas en su idioma se usa el precio de Cardmarket. Necesita tu clave gratuita de la API de CardTrader, guardada como secreto en GitHub.</li>
       <li>Elige el set de la lista y escribe el número tal como viene en la carta (p. ej. 199/165): así se localiza su producto en Cardmarket. Bajo cada carta verás cómo se ha identificado, para comprobar que es la buena.</li><li>Si una carta sale como “No encontrada” (p. ej. solo japonesas o promos raras), pon su ID de producto de Cardmarket al editarla.</li>
       <li>TCGdex no es una tienda: es una base de datos gratuita que identifica cada carta y recoge los precios de Cardmarket y TCGplayer.</li>
       <li>“TCGplayer” es el precio de mercado en EE. UU. convertido a euros: sirve de comparación, pero comprar allí desde Europa sale más caro por envío y aduanas.</li>
@@ -324,7 +328,7 @@ button.solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}
       <li>Tus cartas se guardan en tu base de datos de Supabase. Solo tú puedes cambiarlas; si tu colección es pública, los demás solo pueden verla.</li>
     </ul>
   </div>
-</div></section>
+</div></details></div></section>
 
 <dialog id="dlg"><form class="f" id="form" novalidate>
   <h2 id="dlgT">Añadir carta</h2>
