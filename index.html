@@ -434,7 +434,7 @@ byId('loginForm').addEventListener('submit',async e=>{e.preventDefault();const e
       if(!data.session){lm('Te hemos enviado un email: pulsa el enlace para confirmar la cuenta y vuelve a entrar.');return}}
     else{const {error}=await sb.auth.signInWithPassword({email,password});if(error)throw error}
     location.href=BASE}
-  catch(err){lm(/Invalid login/i.test(err.message)?'Email o contraseña incorrectos.':/confirm/i.test(err.message)?'Confirma primero tu email con el enlace que te enviamos.':'No se pudo: '+err.message)}
+  catch(err){lm(/rate limit/i.test(err.message)?'Ahora mismo no se pueden enviar más emails de confirmación. Prueba de nuevo dentro de una hora.':/Invalid login/i.test(err.message)?'Email o contraseña incorrectos.':/confirm/i.test(err.message)?'Confirma primero tu email con el enlace que te enviamos.':'No se pudo: '+err.message)}
   finally{byId('lGo').disabled=false}})}
 {
 const $=id=>document.getElementById(id);
