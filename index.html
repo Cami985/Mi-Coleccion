@@ -558,7 +558,9 @@ $('metric').value=ls.metric||'avg7';if(ls.langF)$('langF').innerHTML+='<option s
 // card was saved (card.quick), whichever is newer. The task later adds CardTrader, TCGplayer and the picture in its language.
 const priceOf=c=>{const p=c?prices.get(c.id):undefined,q=c&&c.quick;if(q&&(!p||String(q.at||'')>String(p.at||'')))return {...q,ok:!!(q.trend||q.avg7||q.avg30||q.avg),quick:true};return p};
 const imgOf=p=>p&&typeof p.img==='string'&&(p.img.startsWith('/_blob/')||p.img.startsWith('https://'))?p.img:null;
-const setView=v=>{ls.view=v==='grid'?'grid':'list';document.querySelectorAll('#viewSeg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===ls.view)))};setView(ls.view);
+// Default view: the grid of card pictures (moves everyone to it once; a later choice is remembered).
+if(!ls.vg){ls.view='grid';ls.vg=1;saveLs()}
+const setView=v=>{ls.view=v==='list'?'list':'grid';document.querySelectorAll('#viewSeg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===ls.view)))};setView(ls.view);
 let notFound=false,db=null,cards=new Map(),prices=new Map(),hist=[],status=null,loaded=false,editing=null,undo=null;
 
 const tpEur=p=>p&&p.tp&&p.tp.eur>0?p.tp.eur:null;
