@@ -486,7 +486,7 @@ const SIDX=SETS_.map(s=>fold(s.join(' ')));
 let sAct=-1,sHits=[];
 function showSugg(){const q=fold($('fSet').value.trim()).split(/\s+/).filter(Boolean);
   sHits=SETS_.filter((s,i)=>(GAME()==='all'||(isRbSet(s)?'rb':'pk')===GAME())&&q.every(w=>SIDX[i].includes(w))).slice(0,80);sAct=-1;
-  $('sugg').innerHTML=sHits.length?sHits.map((s,i)=>'<div role="option" data-i="'+i+'">'+esc(s[1])+'<small>'+esc((s[2]?s[2]+' · ':'')+s[3]+' · '+s[4]+' cartas')+'</small></div>').join(''):'<div class="none">Ningún set coincide. Puedes dejarlo escrito así.</div>';
+  $('sugg').innerHTML=sHits.length?sHits.map((s,i)=>'<div role="option" data-i="'+i+'">'+esc(s[1])+'<small>'+esc((s[2]?s[2]+' · ':'')+s[3]+' · '+s[4]+' cartas')+'</small></div>').join(''):'<div class="none">Ningún set coincide.</div>';
   $('sugg').classList.add('on');$('fSet').setAttribute('aria-expanded','true')}
 function hideSugg(){$('sugg').classList.remove('on');$('fSet').setAttribute('aria-expanded','false')}
 function pickSet(i){const s=sHits[i];if(!s)return;$('fSet').value=setLabel(s);hideSugg();$('fNum').value='';$('fNum').focus();showCSugg()}
@@ -511,7 +511,7 @@ function showNSugg(){const raw=fold($('fName').value.trim()).replace(/[’']/g,'
   const z=t=>t.replace(/^0+/,'')||'0',nz=t=>fold(t).replace(/^([a-z]*)0*(\d)/,'$1$2');
   const numHit=(x,o)=>{const pn=x.p?x.p.split('/'):null;if(pn&&z(pn[0])===o.n&&(!o.tot||+pn[1]===o.tot))return true;return o.tot?(/^\d+$/.test(x.n)&&z(x.n)===o.n&&+x.st[4]===o.tot):(z(x.n)===o.n||z(x.n.replace(/^\D+/,''))===o.n&&/^\D+\d+$/.test(x.n))};
   nHits=cardIdx().filter(x=>(GAME()==='all'||x.g===GAME())&&words.every(w=>x.k.split(/[\s\-.']+/).some(t=>t.startsWith(w))||x.k.includes(w)||nz(x.n)===nz(w)||x.sk.split(/[\s\-.'()]+/).some(t=>t.startsWith(w)))&&nums.every(o=>numHit(x,o)));const sq=fold(words.join(' ')),rk=x=>fold(x.es).startsWith(sq)||fold(x.en).startsWith(sq)?0:words.some(w=>x.k.includes(w))?1:2;nHits=nHits.map((x,i)=>[words.length?rk(x):0,i,x]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(a=>a[2]).slice(0,60);nAct=-1;
-  $('nsugg').innerHTML=nHits.length?nHits.map((x,i)=>'<div role="option" data-i="'+i+'">'+esc(x.es)+(x.en&&fold(x.en).replace(/[^a-z0-9]/g,'')!==fold(x.es).replace(/[^a-z0-9]/g,'')?' <span class="meta">('+esc(x.en)+')</span>':'')+'<small>'+esc(x.st[1]+' · '+numOf(x)+' · '+x.st[3])+'</small></div>').join('')+(nHits.length===60?'<div class="none">Hay más: añade el número o más palabras para afinar.</div>':''):'<div class="none">No encuentro esa carta en la lista. Puedes escribirla igualmente.</div>';
+  $('nsugg').innerHTML=nHits.length?nHits.map((x,i)=>'<div role="option" data-i="'+i+'">'+esc(x.es)+(x.en&&fold(x.en).replace(/[^a-z0-9]/g,'')!==fold(x.es).replace(/[^a-z0-9]/g,'')?' <span class="meta">('+esc(x.en)+')</span>':'')+'<small>'+esc(x.st[1]+' · '+numOf(x)+' · '+x.st[3])+'</small></div>').join('')+(nHits.length===60?'<div class="none">Hay más: añade el número o más palabras para afinar.</div>':''):'<div class="none">No encuentro esa carta en la lista. Prueba con su número o con el nombre en inglés.</div>';
   $('nsugg').classList.add('on');$('fName').setAttribute('aria-expanded','true')}
 function hideNSugg(){$('nsugg').classList.remove('on');$('fName').setAttribute('aria-expanded','false')}
 function pickCard(i){const x=nHits[i];if(!x)return;$('fName').value=x.es;$('fSet').value=setLabel(x.st);$('fNum').value=numOf(x);$('fCm').value=x.cm||'';hideNSugg();$('fLang').focus()}
@@ -523,9 +523,15 @@ $('fName').addEventListener('keydown',e=>{if(!$('nsugg').classList.contains('on'
 $('nsugg').addEventListener('mousedown',e=>e.preventDefault());
 $('nsugg').addEventListener('click',e=>{const d=e.target.closest('[data-i]');if(d)pickCard(+d.dataset.i)});
 let cAct=-1,cHits=[];
+const subSets=s=>SETS_.filter(o=>o!==s&&(/^(tg|gg|sv)$/.test(o[0].slice(s[0].length))&&o[0].startsWith(s[0])||(SEXTRA[s[0]]||[]).includes(o[0])));
+// The card of the catalogue with this name (Spanish or English), set and number, or null: invented cards are not accepted.
+function catalogHit(name,s,num){if(!s)return null;const SUB=subSets(s),inS=x=>x.st===s||SUB.includes(x.st);
+  const z=t=>String(t||'').split('/')[0].trim().toLowerCase().replace(/^([a-z]*)0*(\d)/,'$1$2'),nm=t=>fold(t||'').replace(/[’']/g,'').replace(/\s+/g,' ').trim(),want=nm(name);
+  return cardIdx().find(x=>inS(x)&&(z(numOf(x))===z(num)||z(x.n)===z(num))&&(nm(x.es)===want||(x.en&&nm(x.en)===want)))||null}
+const setHasList=s=>!!s&&cardIdx().some(x=>x.st===s);
 function showCSugg(){const s=labelToSet.get($('fSet').value.trim());if(!s){hideCSugg();return}
   const q=fold($('fNum').value.trim()).split(/\s+/).filter(Boolean),z=t=>t.replace(/^0+/,'')||'0';
-  const SUB=SETS_.filter(o=>o!==s&&(/^(tg|gg|sv)$/.test(o[0].slice(s[0].length))&&o[0].startsWith(s[0])||(SEXTRA[s[0]]||[]).includes(o[0]))),inS=x=>x.st===s||SUB.includes(x.st);
+  const SUB=subSets(s),inS=x=>x.st===s||SUB.includes(x.st);
   cHits=cardIdx().filter(x=>inS(x)&&q.every(w=>{const n=w.split('/')[0];return /^\d+$/.test(n)?z(x.n).startsWith(z(n))||x.n.startsWith(n)||(x.p&&z(x.p.split('/')[0]).startsWith(z(n))):fold(x.n).startsWith(w)||fold(x.n).replace(/^([a-z]*)0*(\d)/,'$1$2').startsWith(w.replace(/^([a-z]*)0*(\d)/,'$1$2'))||x.k.includes(w)}));cAct=-1;
   const tot=cardIdx().filter(inS).length;
   $('csugg').innerHTML=cHits.length?'<div class="none">'+esc(s[1])+(SUB.length?' + '+esc(SUB.map(o=>o[1].replace(s[1],'').trim()).join(', ')):'')+' · '+cHits.length+(cHits.length===tot?' cartas':' de '+tot+' cartas')+'</div>'+cHits.slice(0,400).map((x,i)=>'<div role="option" data-i="'+i+'"><span class="cnum">'+esc(numOf(x))+'</span>'+esc(x.es)+(x.st!==s?' <span class="meta">· '+esc(x.st[1].replace(s[1],'').trim())+'</span>':'')+(x.en&&fold(x.en).replace(/[^a-z0-9]/g,'')!==fold(x.es).replace(/[^a-z0-9]/g,'')?' <span class="meta">('+esc(x.en)+')</span>':'')+'</div>').join(''):(tot?'<div class="none">Ninguna carta de este set coincide.</div>':'<div class="none">No tengo la lista de cartas de este set.</div>');
@@ -801,7 +807,15 @@ $('form').addEventListener('submit',async e=>{
   const qty=Math.max(1,Math.round(+$('fQty').value||1));
   const cm=parseCm($('fCm').value);if(cm.msg){$('fErr').textContent=cm.msg;$('fCm').focus();return}
   const prev=editing;
-  const doc={game:isRbSet(s)?'rb':(prev&&prev.game==='rb'&&!s?'rb':(GAME()==='rb'&&!s?'rb':'pk')),name,setId:s?s[0]:'',setName:s?(s[1]):st,number:$('fNum').value.trim(),lang:$('fLang').value,cond:$('fCond').value,qty,reverse:false,cmId:cm.id||null,added:prev?prev.added||Date.now():Date.now()};
+  // Only real cards: the name, set and number must be one card of the catalogue (pick it from the suggestions).
+  // Exceptions: a card already saved whose name/set/number are not changed, or a set without card list with its Cardmarket id.
+  const kept=prev&&name===prev.name&&st===(setById.get(prev.setId)?setLabel(setById.get(prev.setId)):prev.setName||'')&&$('fNum').value.trim()===String(prev.number||'');
+  const hit=catalogHit(name,s,$('fNum').value);
+  if(!hit&&!kept){$('fErr').textContent=!s?'Elige el set de la lista de sugerencias.':setHasList(s)?'Esa carta no existe en ese set. Elígela de la lista de sugerencias (por nombre o por número).':cm.id?'':'Este set no tiene lista de cartas: pon el ID de producto de Cardmarket de la carta.';if($('fErr').textContent)return}
+  if(![...$('fLang').options].some(o=>o.value===$('fLang').value)||![...$('fCond').options].some(o=>o.value===$('fCond').value)){$('fErr').textContent='Elige el idioma y el estado de la lista.';return}
+  if(hit){$('fName').value=hit.es;$('fNum').value=numOf(hit)}
+  const S=hit?hit.st:s;
+  const doc={game:isRbSet(S)?'rb':(prev&&prev.game==='rb'&&!S?'rb':(GAME()==='rb'&&!S?'rb':'pk')),name:hit?hit.es:name,setId:S?S[0]:'',setName:S?(S[1]):st,number:hit?numOf(hit):$('fNum').value.trim(),lang:$('fLang').value,cond:$('fCond').value,qty,reverse:false,cmId:cm.id||null,added:prev?prev.added||Date.now():Date.now()};
   const ref=prev?db.collection('cards').doc(prev.id):db.collection('cards').doc();
   const same=prev&&['name','setId','number','lang','cmId','game'].every(k=>String(prev[k]??'')===String(doc[k]??''));
   if(same&&prev.quick)doc.quick=prev.quick;
