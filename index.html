@@ -344,7 +344,7 @@ async function openDb(){
 /* account dialog */
 let signup=false;function wireAcct(){const lm=t=>{byId('loginMsg').textContent=t};
 const setMode=v=>{signup=v;byId('loginTitle').textContent=v?'Crear cuenta':'Entrar';byId('lGo').textContent=v?'Crear cuenta':'Entrar';byId('lMode').textContent=v?'Ya tengo cuenta':'Crear cuenta';byId('lPass').autocomplete=v?'new-password':'current-password';lm('')};
-byId('acctBtn').onclick=async()=>{if(ME){await sb.auth.signOut();location.href=location.pathname;return}setMode(false);byId('loginDlg').showModal()};
+byId('acctBtn').onclick=async()=>{if(ME){await sb.auth.signOut();location.href='entrar.html';return}setMode(false);byId('loginDlg').showModal()};
 byId('lMode').onclick=()=>setMode(!signup);byId('lCancel').onclick=()=>byId('loginDlg').close();
 byId('loginForm').addEventListener('submit',async e=>{e.preventDefault();const email=byId('lEmail').value.trim(),password=byId('lPass').value;byId('lGo').disabled=true;lm(signup?'Creando la cuenta…':'Entrando…');
   try{if(signup){const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;
