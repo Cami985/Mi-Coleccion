@@ -225,6 +225,20 @@ dialog::backdrop{background:rgb(0 0 0/.6);-webkit-backdrop-filter:blur(6px);back
 .fopts button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:42px;border:0;border-radius:10px;background:none;padding:0 12px 0 20px;text-align:left;font-weight:400;color:var(--mute)}.fopts button:hover{background:var(--card);color:var(--ink)}
 .fopts button[aria-checked=true]{color:var(--ink);font-weight:600}.fopts button[aria-checked=true]::after{content:"";width:10px;height:5px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(-45deg)}
 .fopts .freset{color:var(--mute);text-decoration:underline;text-underline-offset:3px;justify-content:center;padding:0}
+/* Landing (no session, no user in the address): no collection, only sign in and the user search. */
+.lmode body>:not(#landing,dialog,script,#toast){display:none!important}
+#landing{min-height:100vh;display:grid;place-items:center;padding:24px 16px}#landing[hidden]{display:none}
+.lbox{width:min(440px,100%)}.lbox h1{font:600 clamp(56px,14vw,84px)/1 "Space Grotesk",sans-serif;letter-spacing:-.05em;margin:14px 0 8px}
+.lbox .sub{margin:0 0 26px}.lbtns{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:30px}.lbtns button{flex:1 1 150px}
+button.solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.lsearch{border-top:1px solid var(--line);padding-top:22px}.lsearch h2{font-size:20px;margin:0 0 4px}.lsearch p{margin:0 0 12px;color:var(--mute);font-size:14px}
+.lrow{position:relative;display:flex;gap:8px}.lrow input{flex:1}
+.who{margin:6px 0 0;font:500 13px var(--mono);color:var(--mute)}.who:empty{display:none}
+#acctBtn2.need{border-color:var(--ink);color:var(--ink)}
+#profDlg form{padding:22px;display:grid;gap:14px}#profDlg h2{margin:0}#profDlg label{display:grid;gap:6px;font-size:14px;color:var(--mute)}
+#profDlg .chk{display:flex;gap:10px;align-items:flex-start;color:var(--ink)}#profDlg .chk input{min-height:auto;width:20px;height:20px;margin-top:1px;flex:none}
+.urow{display:flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:#0e0e11;padding-left:16px}.urow span{color:var(--mute);font:400 14px var(--mono);white-space:nowrap}.urow input{border:0;background:none;padding-left:2px;flex:1}
+#profMsg{min-height:1.2em;margin:0;font-size:14px;color:var(--mute)}#profMsg.bad{color:var(--down)}#profDlg .btns{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 /* Read-only for anyone but the owner: editing controls and the update notes are hidden (writes are owner-only anyway). */
 .ro :is(#addBtn,#camBtn,.lnk.add,.lnk.del,.lnk[data-e],.upd,#delta,.pulse,.chg){display:none!important}.ro .tile .pic{cursor:default}
 /* Account: a quiet pill top-right of the header */
@@ -234,9 +248,17 @@ dialog::backdrop{background:rgb(0 0 0/.6);-webkit-backdrop-filter:blur(6px);back
 #loginDlg .btns{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}#loginMsg{min-height:1.2em;margin:0;font-size:14px;color:var(--mute)}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
-<header class="band hero"><div class="acct" id="acct"><span id="acctWho"></span><button type="button" id="acctBtn">Entrar</button></div><div class="in hgrid">
+<section id="landing" hidden><div class="lbox">
+  <span class="rbtag">Pokémon · Riftbound</span>
+  <h1>TCG</h1>
+  <p class="sub">Tu colección de cartas con su valor de mercado. Entra o crea tu cuenta para empezar la tuya.</p>
+  <div class="lbtns"><button type="button" class="solid" id="lIn">Entrar</button><button type="button" id="lUp">Crear cuenta</button></div>
+  <div class="lsearch"><h2>Buscar una colección</h2><p>Escribe el nombre de usuario de alguien para ver sus cartas.</p>
+    <form class="lrow" id="uForm" autocomplete="off"><input id="uQ" type="search" placeholder="Nombre de usuario" aria-label="Nombre de usuario" autocapitalize="none" spellcheck="false"><button type="submit">Ver</button><div class="sugg" id="uSugg"></div></form></div>
+</div></section>
+<header class="band hero"><div class="acct" id="acct"><span id="acctWho"></span><button type="button" id="acctBtn2" hidden>Perfil</button><button type="button" id="acctBtn">Entrar</button></div><div class="in hgrid">
   <div>
-    <h1 class="word">TCG</h1><span class="rbtag" id="rbtag">Riftbound · League of Legends</span>
+    <h1 class="word">TCG</h1><p class="who" id="whoLine"></p><span class="rbtag" id="rbtag">Riftbound · League of Legends</span>
     <p class="sub" id="status">Conectando con tu colección…</p>
     <div class="seg gamesel" id="gameSeg" role="group" aria-label="Juego"><button type="button" data-g="all">Todo</button><button type="button" data-g="pk">Pokémon</button><button type="button" data-g="rb">Riftbound</button></div>
     <div class="tag">
@@ -263,7 +285,7 @@ dialog::backdrop{background:rgb(0 0 0/.6);-webkit-backdrop-filter:blur(6px);back
 </div></details></div></section>
 
 <main class="band"><div class="in">
-  <h2>Mis cartas</h2>
+  <h2 id="cardsH">Mis cartas</h2>
   <div class="tools">
     <input id="q" type="search" placeholder="Buscar por nombre, set o número" aria-label="Buscar">
     <details class="filt" id="filt"><summary><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filtros<span class="fcount" id="fCount" hidden></span></summary><div class="fmenu" id="fMenu"></div></details>
@@ -325,6 +347,13 @@ dialog::backdrop{background:rgb(0 0 0/.6);-webkit-backdrop-filter:blur(6px);back
 <div id="toast" role="status"><span id="toastT"></span><button id="undoBtn">Deshacer</button></div>
 
 <dialog id="loginDlg"><form method="dialog" id="loginForm"><h2 id="loginTitle">Entrar</h2><label>Email<input id="lEmail" type="email" autocomplete="email" required></label><label>Contraseña<input id="lPass" type="password" autocomplete="current-password" minlength="6" required></label><p id="loginMsg"></p><div class="btns"><button type="button" class="lnk" id="lMode">Crear cuenta</button><button type="button" id="lCancel">Cancelar</button><button class="pri" id="lGo">Entrar</button></div></form></dialog>
+<dialog id="profDlg"><form id="profForm"><h2>Tu perfil</h2>
+  <label>Nombre de usuario<div class="urow"><span id="profBase"></span><input id="profSlug" required minlength="3" maxlength="20" autocapitalize="none" spellcheck="false" placeholder="tunombre"></div></label>
+  <p class="note" style="margin:0">De 3 a 20 caracteres: letras minúsculas, números, guion o guion bajo.</p>
+  <label class="chk"><input type="checkbox" id="profPub" checked><span>Colección visible para cualquiera que tenga el enlace o busque mi nombre</span></label>
+  <p id="profMsg"></p>
+  <div class="btns"><button type="button" id="profCancel">Cancelar</button><button class="pri" id="profGo">Guardar</button></div>
+</form></dialog>
 <script src="vendor/supabase.js"></script><script src="config.js"></script>
 <script src="sets.js"></script><script src="cards.js"></script><script src="rb.js"></script>
 <script>
@@ -344,27 +373,59 @@ function docRef(coll,id){return {id,
   onSnapshot:(cb,err)=>{subs.push({coll,id,cb,err});refresh()}}}
 const DB={collection:coll=>({doc:id=>docRef(coll,id||newId()),onSnapshot:(cb,err)=>{subs.push({coll,cb,err});pull(coll).then(r=>cb(snapOf(r))).catch(e=>err&&err(e))}}),
   doc:path=>{const [c,i]=path.split('/');return docRef(c,i)}};
+// Base folder of the site (e.g. /tcg/). /tcg/<user> does not exist on GitHub Pages: 404.html sends it here as ?u=<user>.
+const BASE=location.pathname.replace(/[^/]*$/,'');const SLUG_RE=/^[a-z0-9][a-z0-9_-]{2,19}$/;const RESERVED=['entrar','index','404','img','vendor','scripts','supabase'];
+let MYPROF=null;
 async function openDb(){
   wireAcct();
   const {data:{session}}=await sb.auth.getSession();ME=session?session.user:null;
-  const want=new URLSearchParams(location.search).get('u')||(ME?null:CFG.publicSlug);
-  if(want){const {data}=await sb.from('profiles').select('user_id').eq('slug',want).maybeSingle();OWNER=data?data.user_id:null}
-  else OWNER=ME.id;
+  if(ME){const {data}=await sb.from('profiles').select('slug,public').eq('user_id',ME.id).maybeSingle();MYPROF=data||null}
+  const want=(new URLSearchParams(location.search).get('u')||'').toLowerCase().replace(/\/+$/,'');
+  byId('acctWho').textContent=ME?(MYPROF&&MYPROF.slug?'@'+MYPROF.slug:(ME.email||'')):'';byId('acctBtn').textContent=ME?'Salir':'Entrar';
+  byId('acctBtn2').hidden=!ME;if(ME&&!(MYPROF&&MYPROF.slug)){byId('acctBtn2').textContent='Elige tu usuario';byId('acctBtn2').classList.add('need')}
+  if(!want&&!ME){document.documentElement.classList.add('lmode');byId('landing').hidden=false;wireLanding();return 'landing'}
+  let slug=null;
+  if(want){const {data}=SLUG_RE.test(want)?await sb.from('profiles').select('user_id,slug').eq('slug',want).maybeSingle():{data:null};OWNER=data?data.user_id:null;slug=data?data.slug:want}
+  else{OWNER=ME.id;slug=MYPROF&&MYPROF.slug}
+  history.replaceState(null,'',BASE+(slug||''));
   const own=!!(ME&&OWNER===ME.id);document.documentElement.classList.toggle('ro',!own);
-  byId('acctWho').textContent=ME?(ME.email||''):'';byId('acctBtn').textContent=ME?'Salir':'Entrar';
+  if(!own&&slug){byId('whoLine').textContent='Colección de @'+slug;byId('cardsH').textContent='Cartas de @'+slug;document.title='TCG · @'+slug}
   if(!OWNER)return null;
   setInterval(()=>{if(!document.hidden)refresh()},5*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
   return DB}
+/* landing: sign-in buttons and the user search (public profiles only, by the database rules) */
+function wireLanding(){const q=byId('uQ'),box=byId('uSugg');let t,hits=[];
+  byId('lIn').onclick=()=>openLogin(false);byId('lUp').onclick=()=>openLogin(true);
+  const go=v=>{v=String(v||'').trim().toLowerCase().replace(/^@/,'');if(v)location.href=BASE+encodeURIComponent(v)};
+  byId('uForm').addEventListener('submit',e=>{e.preventDefault();go(q.value)});
+  q.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(async()=>{const v=q.value.trim().toLowerCase().replace(/^@/,'').replace(/[^a-z0-9_-]/g,'');
+    if(!v){box.classList.remove('on');return}
+    const {data}=await sb.from('profiles').select('slug').eq('public',true).ilike('slug',v+'%').order('slug').limit(8);hits=(data||[]).map(x=>x.slug).filter(Boolean);
+    box.innerHTML=hits.length?hits.map(h=>'<div data-s="'+h+'">@'+h+'</div>').join(''):'<div class="none">Nadie con ese nombre todavía</div>';box.classList.add('on')},200)});
+  box.addEventListener('click',e=>{const d=e.target.closest('[data-s]');if(d)go(d.dataset.s)});
+  document.addEventListener('click',e=>{if(!byId('uForm').contains(e.target))box.classList.remove('on')})}
 /* account dialog */
-let signup=false;function wireAcct(){const lm=t=>{byId('loginMsg').textContent=t};
+let signup=false,openLogin=()=>{};function wireAcct(){const lm=t=>{byId('loginMsg').textContent=t};
 const setMode=v=>{signup=v;byId('loginTitle').textContent=v?'Crear cuenta':'Entrar';byId('lGo').textContent=v?'Crear cuenta':'Entrar';byId('lMode').textContent=v?'Ya tengo cuenta':'Crear cuenta';byId('lPass').autocomplete=v?'new-password':'current-password';lm('')};
-byId('acctBtn').onclick=async()=>{if(ME){await sb.auth.signOut();location.href='entrar.html';return}setMode(false);byId('loginDlg').showModal()};
+openLogin=v=>{setMode(!!v);byId('loginDlg').showModal()};
+byId('acctBtn').onclick=async()=>{if(ME){await sb.auth.signOut();location.href=BASE;return}openLogin(false)};
+byId('acctBtn2').onclick=()=>{byId('profBase').textContent=BASE;byId('profSlug').value=MYPROF&&MYPROF.slug||'';byId('profPub').checked=!MYPROF||MYPROF.public!==false;byId('profMsg').textContent='';byId('profMsg').className='';byId('profDlg').showModal()};
+byId('profCancel').onclick=()=>byId('profDlg').close();
+byId('profForm').addEventListener('submit',async e=>{e.preventDefault();const pm=(t,c)=>{byId('profMsg').textContent=t;byId('profMsg').className=c||''};
+  const v=byId('profSlug').value.trim().toLowerCase().replace(/^@/,'');
+  if(!SLUG_RE.test(v))return pm('Usa de 3 a 20 caracteres: letras minúsculas, números, guion o guion bajo (sin espacios ni acentos).','bad');
+  if(RESERVED.includes(v))return pm('Ese nombre está reservado. Elige otro.','bad');
+  byId('profGo').disabled=true;pm('Guardando…');
+  try{const {error}=await sb.from('profiles').upsert({user_id:ME.id,slug:v,public:byId('profPub').checked});
+    if(error)throw error;location.href=BASE+v}
+  catch(err){pm(/duplicate|unique/i.test(err.message)?'Ese nombre ya lo tiene otra persona. Elige otro.':'No se pudo guardar: '+err.message,'bad')}
+  finally{byId('profGo').disabled=false}});
 byId('lMode').onclick=()=>setMode(!signup);byId('lCancel').onclick=()=>byId('loginDlg').close();
 byId('loginForm').addEventListener('submit',async e=>{e.preventDefault();const email=byId('lEmail').value.trim(),password=byId('lPass').value;byId('lGo').disabled=true;lm(signup?'Creando la cuenta…':'Entrando…');
-  try{if(signup){const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;
+  try{if(signup){const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+BASE}});if(error)throw error;
       if(!data.session){lm('Te hemos enviado un email: pulsa el enlace para confirmar la cuenta y vuelve a entrar.');return}}
     else{const {error}=await sb.auth.signInWithPassword({email,password});if(error)throw error}
-    location.href=location.pathname}
+    location.href=BASE}
   catch(err){lm(/Invalid login/i.test(err.message)?'Email o contraseña incorrectos.':/confirm/i.test(err.message)?'Confirma primero tu email con el enlace que te enviamos.':'No se pudo: '+err.message)}
   finally{byId('lGo').disabled=false}})}
 {
@@ -722,7 +783,8 @@ if($('copyBtn'))$('copyBtn').onclick=async()=>{try{await navigator.clipboard.wri
 render();renderStatus();
 (async()=>{
   db=await openDb();
-  if(!db){loaded=true;$('listWrap').innerHTML='<div class="state">Esta colección no existe o no es pública. Pulsa Entrar arriba a la derecha.</div>';renderStatus();return}
+  if(db==='landing'){db=null;return}
+  if(!db){loaded=true;$('listWrap').innerHTML='<div class="state">No hay ninguna colección pública con ese nombre de usuario. <a href="'+esc(BASE)+'">Volver al inicio</a></div>';renderStatus();return}
   const timer=setTimeout(()=>{if(!loaded)$('listWrap').innerHTML='<div class="state">Tu colección tarda en llegar. Comprueba la conexión; la página seguirá intentándolo.</div>'},10000);
   const fail=e=>{clearTimeout(timer);loaded=true;$('listWrap').innerHTML='<div class="state">No se pudo leer la colección ('+esc(e&&e.code||'error')+').</div>';renderStatus()};
   db.collection('cards').onSnapshot(s=>{cards=new Map(s.docs.map(d=>[d.id,{id:d.id,...d.data()}]));if(!s.metadata.fromCache){clearTimeout(timer);loaded=true}if(loaded||s.size){loaded=true;render();renderStatus()}},fail);

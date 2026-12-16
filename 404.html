@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TCG</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#09090b;color:#8b8b94;font:15px Inter,system-ui,sans-serif}</style>
+<script>
+// GitHub Pages has no /tcg/<user> page: send /tcg/<user> to /tcg/?u=<user>; the page then shows /tcg/<user> again in the address bar.
+(function(){var m=location.pathname.match(/^(\/[^\/]+\/)([^\/]+)\/?$/);
+  if(m&&!/\.[a-z0-9]+$/i.test(m[2]))location.replace(m[1]+'?u='+encodeURIComponent(decodeURIComponent(m[2]))+location.hash);
+  else document.addEventListener('DOMContentLoaded',function(){document.body.innerHTML='<p>Esta página no existe. <a style="color:#f2f2f4" href="/tcg/">Ir al inicio</a></p>'})})();
+</script></head><body></body></html>
