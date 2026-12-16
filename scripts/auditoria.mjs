@@ -86,7 +86,7 @@ await revisar("");
 await revisar("", { movil: true });
 await revisar("entrar.html");
 // A public collection: /tcg/<user> (change USUARIO if the username changes).
-await revisar(process.env.USUARIO || "cami", { esperaUrl: true });
+await revisar(process.env.USUARIO || "carles", { esperaUrl: true });
 await browser.close();
 
 // 4. GitHub Actions of the last 7 days (only inside GitHub Actions, where gh has a token).
