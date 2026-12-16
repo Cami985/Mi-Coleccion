@@ -369,7 +369,7 @@ button.solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}
   <label>Idioma<select id="fLang"><option>Español</option><option>Inglés</option><option>Japonés</option><option>Francés</option><option>Alemán</option><option>Italiano</option><option>Portugués</option><option>Coreano</option><option>Chino</option></select></label>
   <label>Estado<select id="fCond"><option value="MT">Mint (MT)</option><option value="NM" selected>Near Mint (NM)</option><option value="EX">Excellent (EX)</option><option value="GD">Good (GD)</option><option value="LP">Light Played (LP)</option><option value="PL">Played (PL)</option><option value="PO">Poor (PO)</option></select></label>
   <label>Cantidad<input id="fQty" type="number" min="1" step="1" value="1" inputmode="numeric"></label>
-  <label class="w">ID o enlace de la imagen de Cardmarket <span style="font-weight:400">(opcional, solo si no se encuentra)</span><input id="fCm" autocomplete="off" placeholder="p. ej. 907953 o https://product-images.s3.cardmarket.com/…/907953.jpg"><span id="cmHint" class="cmhint"></span></label>
+  <label class="w">Enlace o ID de Cardmarket <span style="font-weight:400">(solo para cartas especiales que no aparecen en la lista)</span><input id="fCm" autocomplete="off" placeholder="p. ej. 907953 o https://product-images.s3.cardmarket.com/…/907953.jpg"><span id="cmHint" class="cmhint"></span></label>
   <p class="err" id="fErr"></p>
   <div class="btns"><button type="button" id="cancelBtn">Cancelar</button><button class="pri" type="submit">Guardar</button></div>
 </form></dialog>
@@ -601,7 +601,10 @@ function buildFilt(){
   const html=sec('sort','Ordenar',$('sort'))+sec('metric','Precio',$('metric'))+sec('langF','Idioma',$('langF'))+grp+(n?'<div class="fopts"><button type="button" class="freset" data-s="reset">Quitar filtros</button></div>':'');
   if($('fMenu').innerHTML!==html)$('fMenu').innerHTML=html;
   $('fCount').hidden=!n;$('fCount').textContent=n}
-function rows(){return [...cards.values()].filter(inGame).filter(inLang).map(c=>{const x=pick(c),u=x?x.v:null,q=+c.qty||1;const val=u==null?null:u*q;return{c,u,q,val,s:x?x.s:null}})}
+// Special cards not yet checked against Cardmarket are only shown to their owner.
+const shown=c=>!(c.special&&!c.ver&&document.documentElement.classList.contains('ro'));
+const spTag=c=>c.special?(c.ver?' · Especial':' · Especial, pendiente de comprobar en Cardmarket'):'';
+function rows(){return [...cards.values()].filter(inGame).filter(inLang).filter(shown).map(c=>{const x=pick(c),u=x?x.v:null,q=+c.qty||1;const val=u==null?null:u*q;return{c,u,q,val,s:x?x.s:null}})}
 
 function render(){
   langOpts();buildFilt();
@@ -648,7 +651,7 @@ function render(){
       return '<div class="tile"><button type="button" class="pic" data-e="'+esc(c.id)+'" aria-label="Editar '+esc(c.name)+'">'+(im?'<img src="'+esc(im)+'" alt="'+esc(c.name)+'" loading="lazy">':'<span class="ph">'+esc(c.name)+'</span>')
       +flagOf(c.lang)+(r.q>1?'<span class="qbadge">×'+r.q+'</span>':'')
       +(r.u!=null?'<span class="badge"'+(r.s&&r.s!=='cm'&&(m!=='tp'||r.s!=='tp')&&(m!=='lang'||r.s!=='ct')?' title="Precio de '+esc(SRCN[r.s])+'"':'')+'>'+esc(fmt(r.u))+(r.s&&r.s!=='cm'&&(m!=='tp'||r.s!=='tp')&&(m!=='lang'||r.s!=='ct')?' <small style="font-weight:400">'+esc(SRCN[r.s])+'</small>':'')+(()=>{const ch=change(c,m);return ch&&Math.abs(ch.u)>0.004?' <span style="color:'+(ch.u>0?'#7be0a2':'#ff9a90')+'">'+(ch.u>0?'▲':'▼')+'</span>':''})()+'</span>':'<span class="badge pend">'+(p&&!p.ok?'No encontrada':'Sin precio')+'</span>')+'</button>'
-      +'<div class="tn">'+esc(c.name)+'</div><div class="meta">'+esc(c.setName||'Set sin indicar')+(c.number?' · '+esc(c.number):'')+'</div>'
+      +'<div class="tn">'+esc(c.name)+'</div><div class="meta">'+esc(c.setName||'Set sin indicar')+(c.number?' · '+esc(c.number):'')+esc(spTag(c))+'</div>'
       +'<div class="acts">'+shops(c,p)+'<button class="lnk ico add" data-p="'+esc(c.id)+'" title="Añadir otra igual" aria-label="Añadir otra '+esc(c.name)+'"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/></svg></button><button class="lnk ico del" data-d="'+esc(c.id)+'" title="'+(c.qty>1?'Quitar una':'Quitar carta')+'" aria-label="'+(c.qty>1?'Quitar una ':'Quitar ')+esc(c.name)+'"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg></button></div></div>'}).join('')+'</div>';
   }
   return '<div class="scroll"><table class="stack"><thead><tr><th>Carta</th><th>Idioma · estado</th><th class="r">Cant.</th><th class="r">Precio / ud.</th><th class="r">Valor</th><th></th></tr></thead><tbody>'+L.map(r=>{
@@ -661,7 +664,7 @@ function render(){
     const fbk=r.s&&r.s!=='cm'&&!(m==='tp'&&r.s==='tp')&&!(m==='lang'&&r.s==='ct')?'<div class="meta" title="No tiene precio en Cardmarket">Precio de '+esc(SRCN[r.s])+'</div>':'';
     const pc=(r.u!=null?esc(fmt(r.u))+fbk:'<span class="pend">'+(p&&!p.ok?'No encontrada':'Pendiente')+'</span>')+chl+cml+(m==='tp'?'':tpl)+ctl;
     const link=linkOf(c,p),im=imgOf(p);
-    return '<tr><td><div class="cw">'+(im?'<img class="th" src="'+esc(im)+'" alt="" loading="lazy">':'<div class="th"></div>')+'<div><div class="cn">'+esc(c.name)+'</div><div class="meta">'+esc(c.setName||'Set sin indicar')+(c.number?' · '+esc(c.number):'')+(c.reverse?' · Reverse':'')+'</div>'+(p&&p.ok&&p.cmName?'<div class="meta">Identificada como: '+esc(p.cmName)+'</div>':p&&!p.ok&&p.why?'<div class="meta">'+esc(p.why)+'</div>':'')+'</div></div></td>'
+    return '<tr><td><div class="cw">'+(im?'<img class="th" src="'+esc(im)+'" alt="" loading="lazy">':'<div class="th"></div>')+'<div><div class="cn">'+esc(c.name)+'</div><div class="meta">'+esc(c.setName||'Set sin indicar')+(c.number?' · '+esc(c.number):'')+(c.reverse?' · Reverse':'')+esc(spTag(c))+'</div>'+(p&&p.ok&&p.cmName?'<div class="meta">Identificada como: '+esc(p.cmName)+'</div>':p&&!p.ok&&p.why?'<div class="meta">'+esc(p.why)+'</div>':'')+'</div></div></td>'
     +'<td><span class="pill">'+flagOf(c.lang)+esc(c.lang)+'</span><span class="pill">'+esc(c.cond)+'</span></td>'
     +'<td class="r">'+r.q+'</td><td class="r">'+pc+'</td>'
     +'<td class="r"><b>'+(r.val!=null?esc(fmt(r.val)):'—')+'</b></td>'
@@ -783,7 +786,7 @@ function parseCm(t){t=(t||'').trim();if(!t)return{};
   if(/^\d+$/.test(t))return{id:+t};
   const m=t.match(/\/(\d{4,})\/\1\.(?:jpe?g|png|webp)/i)||t.match(/[?&]idProduct=(\d+)/i)||t.match(/\/(\d{5,})\.(?:jpe?g|png|webp)/i);
   if(m)return{id:+m[1]};
-  if(/cardmarket\./i.test(t))return{msg:'Ese enlace es el de la página de la carta y no lleva su número. En Cardmarket haz clic derecho sobre la foto de la carta → «Copiar dirección de imagen» y pégala aquí.'};
+  if(/cardmarket\./i.test(t))return{msg:'Ese enlace es el de la página de la carta y no lleva su número. En Cardmarket mantén pulsada la foto de la carta (o clic derecho en el ordenador) → «Copiar dirección de imagen» y pégala aquí.'};
   return{msg:'No reconozco esa referencia. Pega el número de producto o la dirección de la imagen de la carta en Cardmarket.'}}
 function cmHint(){const r=parseCm($('fCm').value),h=$('cmHint');h.textContent=r.id?'✓ Producto '+r.id:(r.msg||'');h.className='cmhint'+(r.msg?' bad':'')}
 $('fCm').addEventListener('input',cmHint);
@@ -811,16 +814,21 @@ $('form').addEventListener('submit',async e=>{
   // Exceptions: a card already saved whose name/set/number are not changed, or a set without card list with its Cardmarket id.
   const kept=prev&&name===prev.name&&st===(setById.get(prev.setId)?setLabel(setById.get(prev.setId)):prev.setName||'')&&$('fNum').value.trim()===String(prev.number||'');
   const hit=catalogHit(name,s,$('fNum').value);
-  if(!hit&&!kept){$('fErr').textContent=!s?'Elige el set de la lista de sugerencias.':setHasList(s)?'Esa carta no existe en ese set. Elígela de la lista de sugerencias (por nombre o por número).':cm.id?'':'Este set no tiene lista de cartas: pon el ID de producto de Cardmarket de la carta.';if($('fErr').textContent)return}
+  // Special cards (not in the list): only with their Cardmarket link/ID. The automatic task checks that product in
+  // Cardmarket's official catalogue and gives the card its official name; until then visitors do not see it.
+  const special=!hit&&!kept&&!!cm.id;
+  if(!hit&&!kept&&!special){$('fErr').textContent=(!s?'Elige el set de la lista de sugerencias.':'Esa carta no existe en ese set. Elígela de la lista de sugerencias (por nombre o por número).')+' Si es una carta especial que no aparece, pega su enlace de Cardmarket en el último campo.';return}
   if(![...$('fLang').options].some(o=>o.value===$('fLang').value)||![...$('fCond').options].some(o=>o.value===$('fCond').value)){$('fErr').textContent='Elige el idioma y el estado de la lista.';return}
   if(hit){$('fName').value=hit.es;$('fNum').value=numOf(hit)}
   const S=hit?hit.st:s;
-  const doc={game:isRbSet(S)?'rb':(prev&&prev.game==='rb'&&!S?'rb':(GAME()==='rb'&&!S?'rb':'pk')),name:hit?hit.es:name,setId:S?S[0]:'',setName:S?(S[1]):st,number:hit?numOf(hit):$('fNum').value.trim(),lang:$('fLang').value,cond:$('fCond').value,qty,reverse:false,cmId:cm.id||null,added:prev?prev.added||Date.now():Date.now()};
+  const spec=special?{special:true}:kept&&prev.special?{special:true,...(prev.ver?{ver:true}:{})}:{};
+  const doc={game:isRbSet(S)?'rb':(prev&&prev.game==='rb'&&!S?'rb':(GAME()==='rb'&&!S?'rb':'pk')),name:hit?hit.es:name,setId:S?S[0]:'',setName:S?(S[1]):st,number:hit?numOf(hit):$('fNum').value.trim(),lang:$('fLang').value,cond:$('fCond').value,qty,reverse:false,cmId:cm.id||null,added:prev?prev.added||Date.now():Date.now(),...spec};
   const ref=prev?db.collection('cards').doc(prev.id):db.collection('cards').doc();
   const same=prev&&['name','setId','number','lang','cmId','game'].every(k=>String(prev[k]??'')===String(doc[k]??''));
   if(same&&prev.quick)doc.quick=prev.quick;
   try{await ref.set(doc);ls.lang=doc.lang;saveLs();$('dlg').close();
     if(same){toast('Carta actualizada.');return}
+    if(doc.special){toast('Carta especial guardada. Se comprobará en Cardmarket y tendrá su nombre oficial y su precio en menos de una hora.');kick();return}
     toast(prev?'Carta actualizada. Buscando su precio…':'Carta añadida. Buscando su precio…');kick();
     const q=await quickPrice(doc).catch(()=>null);
     if(q){await ref.set({...doc,quick:q});const v=q.avg7||q.trend||q.avg30||q.avg;

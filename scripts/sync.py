@@ -6,7 +6,7 @@ Usage:
   python scripts/sync.py --new      only cards that have no price yet (cheap; exits early if none)
   python scripts/sync.py --import DIR USER_ID SLUG   one-off: load cards/prices/meta JSON + images from DIR
 """
-import json, os, sys, tempfile, mimetypes, urllib.request, urllib.parse
+import json, os, re, sys, tempfile, mimetypes, urllib.request, urllib.parse
 from datetime import datetime, timezone
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
@@ -76,6 +76,22 @@ def price(user, cards, old):
                 out["prices"][cid]["img"] = upload(user, cid, fp)
         return out
 
+def verify_specials(user, cards, prices):
+    """Special cards (added with a Cardmarket ID because they are not in the page's list): when that product exists in
+    Cardmarket's official catalogue, give the card its official name and mark it checked (ver), so visitors can see it.
+    A made-up ID has no product, so the card stays unchecked, without price, and only its owner sees it."""
+    fixed = {}
+    for cid, c in cards.items():
+        p = prices.get(cid) or {}
+        if c.get("special") and not c.get("ver") and p.get("cmName"):
+            name = re.sub(r"\s*\[[^\]]*\]\s*$", "", p["cmName"]).strip() or c.get("name")
+            fixed[cid] = {**c, "name": name, "ver": True}
+            p["sig"] = sig(fixed[cid])
+    if fixed:
+        put(user, "cards", fixed)
+        cards.update(fixed)
+        print(f"{user[:8]}: {len(fixed)} carta(s) especial(es) comprobada(s) en Cardmarket")
+
 def today():
     try:
         from zoneinfo import ZoneInfo
@@ -86,6 +102,7 @@ def today():
 def full(user):
     cards, old = docs(user, "cards"), docs(user, "prices")
     out = price(user, cards, old)
+    verify_specials(user, cards, out["prices"])
     put(user, "prices", out["prices"])
     drop(user, "prices", [k for k in old if k not in cards])
     meta = docs(user, "meta")
@@ -101,6 +118,7 @@ def new_only(user):
     if not todo:
         return False
     out = price(user, todo, {k: old[k] for k in todo if k in old})
+    verify_specials(user, todo, out["prices"])
     put(user, "prices", out["prices"])
     print(f"{user[:8]}: {len(todo)} carta(s) nueva(s) con precio")
     return True

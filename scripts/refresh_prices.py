@@ -565,7 +565,8 @@ def main(src, dst, existing=None, imgdir=None):
             total += v * (c.get("qty") or 1)
             continue
         if not g:
-            doc = {"ok": False, "why": why, "pid": pid, "bp": bp, "ct": ct, "tp": tp, "at": now, **pic}
+            doc = {"ok": False, "why": why, "pid": pid, "cmName": (P.get(pid) or {}).get("name") if pid else None,
+                   "bp": bp, "ct": ct, "tp": tp, "at": now, **pic}
             v, k = ref_value(doc)
             if v:
                 doc["key"] = k
