@@ -37,6 +37,7 @@ jobs:
             {"command":"estado","description":"Ver el último informe"},
             {"command":"usuarios","description":"Usuarios de la web"},
             {"command":"almacenamiento","description":"Espacio ocupado en Supabase y GitHub"},
+            {"command":"copia","description":"Última copia de seguridad"},
             {"command":"ayuda","description":"Lista de órdenes"}]}'
           echo
       - name: Comprobar la conexión
