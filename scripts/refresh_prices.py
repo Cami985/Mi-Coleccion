@@ -290,6 +290,9 @@ def same_art(c, tid, pid):
     return sorted(best)[0][1] if best else None
 
 LAST_TID = [None]
+# Cards that TCGdex does not have (the gold metal cards of the Celebrations Ultra-Premium Collection): take the
+# picture of the original card with the same artwork. Keys: (setId, printed number) as in cards.js.
+ART_FROM = {("cel25m", "4/102"): "base1-4", ("cel25m", "58/102"): "base1-58"}
 LAST_CARD = [{}]
 
 def pk_tp(card, reverse):
@@ -539,7 +542,7 @@ def main(src, dst, existing=None, imgdir=None):
         if token and pid and not bp:
             bp = ct_blueprint_by_cm(token, pid, c.get("setId"))
         ct = ct_price(token, bp, c)
-        tid = LAST_TID[0]
+        tid = LAST_TID[0] or ART_FROM.get((c.get("setId"), c.get("number")))
         tp = pk_tp(LAST_CARD[0] if tid else None, c.get("reverse"))
         # Picture: keep the one already uploaded for this same card and language, else download it
         # to imgdir/<cardId>.webp; Claude uploads it as an artifact asset and writes its url as `img`.
