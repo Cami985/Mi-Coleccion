@@ -41,7 +41,7 @@ jobs:
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:BACKUP_PASSWORD -in "copia-$fecha.tar.gz.enc" | tar tz | grep -q datos.json
           ls -lh "copia-$fecha.tar.gz.enc"
           echo "ARCHIVO=copia-$fecha.tar.gz.enc" >> "$GITHUB_ENV"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ env.ARCHIVO }}
           path: ${{ env.ARCHIVO }}
