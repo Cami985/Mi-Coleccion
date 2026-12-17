@@ -518,7 +518,7 @@ button.themeBtn,.acct button.themeBtn{position:relative;width:60px;min-height:0;
   <button type="button" class="vclose" aria-label="Cerrar"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></dialog>
 <div id="toast" role="status"><span id="toastT"></span><button id="undoBtn">Deshacer</button></div>
 
-<dialog id="loginDlg"><form method="dialog" id="loginForm"><h2 id="loginTitle" tabindex="-1" autofocus>Entrar</h2><label>Email<input id="lEmail" type="email" autocomplete="email" required></label><label>Contraseña<input id="lPass" type="password" autocomplete="current-password" minlength="6" required></label><div id="lCap"></div><p id="loginMsg"></p><div class="btns"><button type="button" class="lnk" id="lMode">Crear cuenta</button><button type="button" id="lCancel">Cancelar</button><button class="pri" id="lGo">Entrar</button></div></form></dialog>
+<dialog id="loginDlg"><form method="dialog" id="loginForm"><h2 id="loginTitle" tabindex="-1" autofocus>Entrar</h2><label>Email<input id="lEmail" type="email" autocomplete="email" required></label><label>Contraseña<input id="lPass" type="password" autocomplete="current-password" minlength="6" required></label><p id="loginMsg"></p><div class="btns"><button type="button" class="lnk" id="lMode">Crear cuenta</button><button type="button" id="lCancel">Cancelar</button><button class="pri" id="lGo">Entrar</button></div></form></dialog>
 <dialog id="profDlg"><form id="profForm"><h2 tabindex="-1" autofocus>Tu perfil</h2>
   <label>Nombre de usuario<div class="urow"><span id="profBase"></span><input id="profSlug" required minlength="3" maxlength="20" autocapitalize="none" spellcheck="false" placeholder="tunombre"></div></label>
   <p class="note" style="margin:0">De 3 a 20 caracteres: letras minúsculas, números, guion o guion bajo.</p>
@@ -526,7 +526,7 @@ button.themeBtn,.acct button.themeBtn{position:relative;width:60px;min-height:0;
   <p id="profMsg"></p>
   <div class="btns"><button type="button" id="profCancel">Cancelar</button><button class="pri" id="profGo">Guardar</button></div>
 </form></dialog>
-<script src="vendor/supabase.js"></script><script src="config.js"></script><script src="captcha.js"></script>
+<script src="vendor/supabase.js"></script><script src="config.js"></script>
 <script src="sets.js"></script><script src="cards.js"></script><script src="rb.js"></script>
 <script>
 
@@ -587,7 +587,7 @@ function wireLanding(){const q=byId('uQ');
 /* account dialog */
 let signup=false,openLogin=()=>{};function wireAcct(){const lm=t=>{byId('loginMsg').textContent=t};
 const setMode=v=>{signup=v;byId('loginTitle').textContent=v?'Crear cuenta':'Entrar';byId('lGo').textContent=v?'Crear cuenta':'Entrar';byId('lMode').textContent=v?'Ya tengo cuenta':'Crear cuenta';byId('lPass').autocomplete=v?'new-password':'current-password';byId('lPass').minLength=v?8:6;lm('')};
-openLogin=v=>{setMode(!!v);byId('loginDlg').showModal();TCGCaptcha.mostrar(byId('lCap'))};
+openLogin=v=>{setMode(!!v);byId('loginDlg').showModal()};
 byId('acctBtn').onclick=async()=>{if(ME){await sb.auth.signOut();location.href=BASE;return}openLogin(false)};
 byId('acctBtn2').onclick=()=>{byId('profBase').textContent=BASE;byId('profSlug').value=MYPROF&&MYPROF.slug||'';byId('profPub').checked=!MYPROF||MYPROF.public!==false;byId('profMsg').textContent='';byId('profMsg').className='';byId('profDlg').showModal()};
 byId('profCancel').onclick=()=>byId('profDlg').close();
@@ -601,20 +601,17 @@ byId('profForm').addEventListener('submit',async e=>{e.preventDefault();const pm
   catch(err){console.error(err);pm(/duplicate|unique/i.test(String(err&&err.message))?'Ese nombre ya lo tiene otra persona. Elige otro.':'No se pudo guardar. Inténtalo de nuevo en unos minutos.','bad')}
   finally{byId('profGo').disabled=false}});
 byId('lMode').onclick=()=>setMode(!signup);byId('lCancel').onclick=()=>byId('loginDlg').close();
-byId('loginForm').addEventListener('submit',async e=>{e.preventDefault();const email=byId('lEmail').value.trim(),password=byId('lPass').value,captchaToken=TCGCaptcha.token();
-  if(TCGCaptcha.activo&&!captchaToken){lm('Completa primero la comprobación anti-bots.');return}
-  byId('lGo').disabled=true;lm(signup?'Creando la cuenta…':'Entrando…');
-  try{if(signup){const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+BASE,captchaToken}});if(error)throw error;
+byId('loginForm').addEventListener('submit',async e=>{e.preventDefault();const email=byId('lEmail').value.trim(),password=byId('lPass').value;byId('lGo').disabled=true;lm(signup?'Creando la cuenta…':'Entrando…');
+  try{if(signup){const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+BASE}});if(error)throw error;
       if(!data.session){lm('Te hemos enviado un email: pulsa el enlace para confirmar la cuenta y vuelve a entrar.');return}}
-    else{const {error}=await sb.auth.signInWithPassword({email,password,options:{captchaToken}});if(error)throw error}
+    else{const {error}=await sb.auth.signInWithPassword({email,password});if(error)throw error}
     location.href=BASE}
   catch(err){lm(authError(err))}
-  finally{byId('lGo').disabled=false;TCGCaptcha.reiniciar()}})}
+  finally{byId('lGo').disabled=false}})}
 // Friendly messages only: the details stay in the browser console, never on screen.
 function authError(err){const m=String(err&&err.message||'');console.error(err);
   return /email rate limit/i.test(m)?'Ahora mismo no se pueden enviar más emails de confirmación. Prueba de nuevo dentro de una hora.':
     /rate limit|too many/i.test(m)?'Demasiados intentos. Espera unos minutos y vuelve a probar.':
-    /captcha/i.test(m)?'Falla la comprobación anti-bots: recarga la página y vuelve a intentarlo.':
     /Invalid login/i.test(m)?'Email o contraseña incorrectos.':
     /confirm/i.test(m)?'Confirma primero tu email con el enlace que te enviamos.':
     /already/i.test(m)?'Ya existe una cuenta con ese email: entra con ella.':

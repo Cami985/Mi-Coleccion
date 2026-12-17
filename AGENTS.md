@@ -37,8 +37,7 @@ Web **estática, sin paso de compilación**, publicada con **GitHub Pages** desd
 | `index.html` | Toda la web: HTML, CSS y JS en un solo archivo (colección, filtros, buscador, alta/edición de cartas, perfil, cuenta). |
 | `entrar.html` | Página de inicio de sesión y registro (email y contraseña). |
 | `404.html` | GitHub Pages no tiene la página `/<usuario>`: este 404 redirige a `/?u=<usuario>` y la web vuelve a mostrar `/<usuario>`. Funciona en el dominio propio (`/`) y en github.io (`/tcg/`). |
-| `config.js` | URL de Supabase, **clave pública** (publishable) y `captcha` (clave de sitio de Cloudflare Turnstile; vacía = sin comprobación anti-bots). Son públicas a propósito: la seguridad está en las reglas de la base de datos. |
-| `captcha.js` | Comprobación anti-bots (Cloudflare Turnstile) en los formularios de entrar y registrarse. Apagada mientras `config.js` no tenga `captcha`. |
+| `config.js` | URL de Supabase y **clave pública** (publishable). Son públicas a propósito: la seguridad está en las reglas de la base de datos. |
 | `sets.js`, `cards.js` | Catálogo Pokémon (`SETS`, `CARDS`, `PRINTED`). Lo amplía solo la tarea «Catálogo». |
 | `rb.js` | Catálogo Riftbound (`RB_SETS`, `RB_CARDS`, `RB_PRINTED`). |
 | `vendor/supabase.js` | Cliente de Supabase (copia local). |
@@ -143,6 +142,8 @@ También avisa de cada registro nuevo (con el email enmascarado, por ejemplo `c*
 
 ## Seguridad: estado y pendiente
 
+- **Decidido:** sin comprobación anti-bots (CAPTCHA) en los formularios; la persona dueña no la quiere. No la añadas sin preguntar.
+
 - **Hecho:** HTTPS vigilado por la auditoría; ninguna clave secreta en el repositorio ni en su historial; copia de seguridad diaria
   cifrada; Dependabot y aviso de versión de supabase-js; los errores de la web solo muestran mensajes amables (el detalle va a la
   consola del navegador); las contraseñas nuevas piden al menos 8 caracteres en la web.
@@ -150,9 +151,6 @@ También avisa de cada registro nuevo (con el email enmascarado, por ejemplo `c*
   - GitHub → Settings → Pages → **Enforce HTTPS** (la auditoría avisa si falta).
   - Secreto `BACKUP_PASSWORD` en GitHub (y guardar esa contraseña en un gestor de contraseñas: sin ella las copias no se abren).
   - Supabase → Authentication → **Rate Limits** (límite de intentos) y contraseña mínima de 8 caracteres en Authentication → Providers → Email.
-  - **Anti-bots (Turnstile):** crear el widget en Cloudflare, poner la clave de sitio en `config.js` (`captcha`) y la secreta en
-    Supabase → Authentication → Attack Protection. **Ojo:** la web de juegos comparte las cuentas; si se activa en Supabase sin
-    preparar también esa web, allí no se podrá entrar.
   - Borrar las ramas ya fusionadas en GitHub → Branches, y activar Settings → General → «Automatically delete head branches».
 
 ## Pendiente
