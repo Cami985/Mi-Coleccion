@@ -290,9 +290,9 @@ def same_art(c, tid, pid):
     return sorted(best)[0][1] if best else None
 
 LAST_TID = [None]
-# Cards that TCGdex does not have (the gold metal cards of the Celebrations Ultra-Premium Collection): take the
-# picture of the original card with the same artwork. Keys: (setId, printed number) as in cards.js.
-ART_FROM = {("cel25m", "4/102"): "base1-4", ("cel25m", "58/102"): "base1-58"}
+# Official metal cards (Ultra-Premium Collections; set "metal" in cards.js): take the picture of the normal card
+# with the same artwork. Keys: (setId, printed number) as in cards.js.
+ART_FROM = {("metal", "4/102"): "base1-4", ("metal", "58/102"): "base1-58", ("metal", "122/172"): "swsh9-122", ("metal", "123/172"): "swsh9-123", ("metal", "205/165"): "sv03.5-205", ("metal", "106/167"): "sv06-106"}
 LAST_CARD = [{}]
 
 def pk_tp(card, reverse):
