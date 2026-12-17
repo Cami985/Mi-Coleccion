@@ -91,6 +91,14 @@ def ct_blueprint_by_cm(token, pid, set_id):
                 return b["id"]
     return None
 
+def median(prices):
+    """Middle price of the offers (average of the two middle ones if even): an odd listing does not move it."""
+    v = sorted(prices)
+    if not v:
+        return None
+    k = len(v) // 2
+    return round(v[k] if len(v) % 2 else (v[k - 1] + v[k]) / 2, 2)
+
 def ct_price(token, bp, c):
     lang = LANG.get(c.get("lang"))
     if not (token and bp and lang):
@@ -123,7 +131,7 @@ def ct_price(token, bp, c):
     return {"lang": lang, "n": len(same), "nAll": len(anyc),
             "low": same[0] if same else None, "med": same[min(len(same) - 1, 2)] if same else None,
             "lowAny": anyc[0] if anyc else None, "cur": "EUR" if ok else None,
-            "lowEx": exact[0] if exact else None, "nEx": len(exact), "cond": c.get("cond"),
+            "lowEx": exact[0] if exact else None, "medEx": median(exact), "nEx": len(exact), "cond": c.get("cond"),
             "orig": [c for c in curs if c != "EUR"] or None}
 
 def ecb_rates():
@@ -417,7 +425,7 @@ def rb_ct_price(token, bp, c):
         rows.append((eur, str(ph.get("riftbound_language") or "").lower(), cur))
     same = sorted(x for x in rows if want and x[1].startswith(want[:2]))
     use = same or sorted(rows)
-    ex = {"lowEx": min(exact) if exact else None, "nEx": len(exact), "cond": c.get("cond")}
+    ex = {"lowEx": min(exact) if exact else None, "medEx": median(exact), "nEx": len(exact), "cond": c.get("cond")}
     if not use:
         return {"lang": want, "n": 0, "nAll": len(offers), "low": None, "cur": None, **ex}
     return {"lang": want, "n": len(use), "nAll": len(offers), "low": use[0][0], "med": use[min(len(use) - 1, 2)][0],
