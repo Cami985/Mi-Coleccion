@@ -104,6 +104,10 @@ Sin IA. Se ejecuta con Node y Playwright en GitHub Actions contra la web publica
    accesible, la web no contiene claves secretas y la confirmación por email sigue activa. Además: `http://` redirige a
    `https://` y ninguna página carga nada por `http://`, y no hay claves secretas en ningún archivo del repositorio.
 6. Versión de `vendor/supabase.js` frente a la última publicada (aviso si hay una nueva).
+7. **Web de juegos** (https://cami985.github.io/juegos/, repositorio `Cami985/juegos`): que carga sin errores (ordenador y móvil),
+   que sus tareas automáticas no fallan, y 🔒 que sin sesión no se puede leer, añadir, cambiar ni borrar nada de la tabla `games`,
+   que su `config.js` lleva la clave pública, que va por HTTPS y que no hay claves secretas en la web ni en su repositorio.
+   Sus fallos no tienen botón de arreglo en Telegram (el bot solo actúa sobre `tcg`).
 
 **Arreglos desde Telegram (sin IA):** si encuentra un fallo con solución conocida, el informe lleva botones que el bot
 ejecuta: reintentar «Precios», lanzar «Catálogo», repetir una publicación fallida de Pages o lanzar «Copia de seguridad».
@@ -113,7 +117,6 @@ Lo que no tenga arreglo conocido, la persona dueña lo pasa a un agente.
 (etiqueta `informe-auditoria`, ahora el #5; GitHub lo manda por email) y por Telegram. Si hay errores, la ejecución sale en rojo.
 Si se lanza desde una rama que no es `main`, no publica nada: sirve para probar cambios.
 **Si la persona dueña cambia su nombre de usuario,** actualiza el `carles` de `scripts/auditoria.mjs`.
-No revisa la web de juegos ni la tabla `games`.
 
 ## Bot de Telegram (`supabase/functions/telegram-bot/index.ts`)
 
@@ -158,4 +161,3 @@ También avisa de cada registro nuevo (con el email enmascarado, por ejemplo `c*
 - **Token `GITHUB_TOKEN` del bot:** se pegó una vez en un chat; conviene regenerarlo y actualizarlo en Supabase.
 - **Supabase → URL Configuration:** si no está hecho, poner Site URL `https://tcgtracker.es/` y añadir `https://tcgtracker.es/**`.
 - **Ideas aprobadas:** ver `PENDIENTE.md` (avisos por email de subidas de precio con Brevo; pasar el código a privado con Cloudflare Pages).
-- **Posible ampliación:** que la auditoría y las comprobaciones de seguridad cubran también la web de juegos (tabla `games`).

@@ -1,7 +1,8 @@
 name: Auditoría semanal
 
 # Revisa cada lunes que la web funciona (sin IA): sintaxis del código, datos del catálogo,
-# carga de las páginas en ordenador y móvil, y que los procesos de precios y publicación no fallen.
+# carga de las páginas en ordenador y móvil, que los procesos de precios y publicación no fallen,
+# seguridad de la base de datos, y lo mismo para la web de juegos (Cami985/juegos).
 # Cada lunes deja el informe como comentario en el issue «Informes de auditoría», y GitHub te lo envía por email.
 # Si existen los secretos TELEGRAM_TOKEN y TELEGRAM_CHAT_ID, también lo envía por Telegram.
 on:
