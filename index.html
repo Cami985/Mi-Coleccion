@@ -304,14 +304,25 @@ dialog h2[tabindex="-1"]:focus{outline:none}
 .themeBtn{width:34px;min-height:34px;padding:0;display:inline-grid;place-items:center;border-radius:50%}.themeBtn .i-sun{display:none}
 :root[data-theme=light] .themeBtn .i-sun{display:block}:root[data-theme=light] .themeBtn .i-moon{display:none}
 .lthemeBtn{position:fixed;top:max(14px,env(safe-area-inset-top));right:16px;width:40px;min-height:40px}
-/* LIGHT THEME: light pages and panels, dark text; the header stays a dark poster (it keeps its own colours). */
+/* LIGHT THEME: light pages, header and panels, dark text. */
 :root[data-theme=light]{color-scheme:light;--bg:#f5f5f7;--ink:#131316;--mute:#5d5e66;--line:#dfdfe4;--card:#ffffff;--red:#131316;--red2:#3a3a42;--yel:#131316;--blue:#2c2c35;--up:#11804a;--down:#c9372c;--acc:#131316}
-:root[data-theme=light] .hero{color-scheme:dark}
+:root[data-theme=light] .hero{--ink:#131316;--mute:#5d5e66;--line:rgb(0 0 0/.09);--card:rgb(0 0 0/.035);--up:#11804a;--down:#c9372c;color-scheme:light;color:#131316;background:#ececf0}
+:root[data-theme=light] .hero::before{background:radial-gradient(ellipse 60% 70% at 85% 20%,rgb(255 255 255/.8),transparent 70%),linear-gradient(rgb(0 0 0/.045) 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,rgb(0 0 0/.045) 1px,transparent 1px) 0 0/48px 48px}
+:root[data-theme=light][data-game=rb] .hero{background:#ececf0}
+:root[data-theme=light] .word{background:linear-gradient(180deg,#131316 35%,#6b6b74);-webkit-background-clip:text;background-clip:text}
+:root[data-theme=light] .rbtag b,:root[data-theme=light] .rbtag i{color:#131316}
+:root[data-theme=light] .tag{background:rgb(255 255 255/.65);box-shadow:0 1px 2px rgb(0 0 0/.04)}
+:root[data-theme=light] .tag::before{background:conic-gradient(from var(--sw,0deg),rgb(0 0 0/.07) 0deg,rgb(0 0 0/.35) 40deg,rgb(0 0 0/.07) 90deg,rgb(0 0 0/.07) 360deg)}
+:root[data-theme=light] .chip,:root[data-theme=light] .hero .chip.up,:root[data-theme=light] .hero .chip.down{background:rgb(255 255 255/.7)}
+:root[data-theme=light] .art{box-shadow:0 30px 60px rgb(0 0 0/.22),0 0 0 1px rgb(0 0 0/.08)}
+:root[data-theme=light] .fan .fc{border-color:rgb(0 0 0/.12);box-shadow:0 20px 40px rgb(0 0 0/.25)}
+:root[data-theme=light] .fan::before{background:radial-gradient(closest-side,rgb(0 0 0/.18),transparent)}
+:root[data-theme=light] .fan .empty{color:var(--mute)}
 :root[data-theme=light] body::before{opacity:.025}
-:root[data-theme=light] .band:not(.hero) :is(input,select,textarea),:root[data-theme=light] .band:not(.hero) .seg,:root[data-theme=light] .urow,:root[data-theme=light] .prompt,:root[data-theme=light] #landing input{background:#fff}
-:root[data-theme=light] .band:not(.hero) .seg button[aria-pressed=true]{background:#131316;color:#fff}
-:root[data-theme=light] .band:not(.hero) button:hover,:root[data-theme=light] #landing button:hover{border-color:rgb(0 0 0/.25)}
-:root[data-theme=light] .band:not(.hero) button.pri,:root[data-theme=light] #landing button.solid,:root[data-theme=light] dialog button.pri{background:#131316;border-color:#131316;color:#fff}
+:root[data-theme=light] .band :is(input,select,textarea),:root[data-theme=light] .band .seg,:root[data-theme=light] .urow,:root[data-theme=light] .prompt,:root[data-theme=light] #landing input{background:#fff}
+:root[data-theme=light] .band .seg button[aria-pressed=true]{background:#131316;color:#fff}
+:root[data-theme=light] .band button:hover,:root[data-theme=light] #landing button:hover{border-color:rgb(0 0 0/.25)}
+:root[data-theme=light] .band button.pri,:root[data-theme=light] #landing button.solid,:root[data-theme=light] dialog button.pri{background:#131316;border-color:#131316;color:#fff}
 :root[data-theme=light] .panel,:root[data-theme=light] .vari,:root[data-theme=light] .grp{background:#fff;box-shadow:0 1px 2px rgb(0 0 0/.04)}
 :root[data-theme=light] .vari .panel{background:#f5f5f7}
 :root[data-theme=light] .upd{background:#ececf0}
