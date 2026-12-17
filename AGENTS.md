@@ -78,7 +78,7 @@ Web **estática, sin paso de compilación**, publicada con **GitHub Pages** desd
 | `precios.yml` («Precios») | Cada día ~06:17 (completa) y cada hora (solo cartas nuevas) | `scripts/sync.py` + `scripts/refresh_prices.py`: precios de Cardmarket (guía oficial; Dragon Ball usa la guía 13 y la imagen de CardTrader), TCGdex, TCGplayer (en euros con el cambio del BCE) y CardTrader. Una vez al mes hace un commit pequeño (`.ultima-actualizacion`) para que GitHub no pause las tareas programadas. |
 | `catalogo.yml` («Catálogo») | Lunes ~04:23 | `scripts/catalogo.py`: añade sets y cartas nuevos (Pokémon de TCGdex, Riftbound de dotgg, Dragon Ball de CardTrader con `CARDTRADER_TOKEN`). Solo añade, nunca cambia ni borra. |
 | `auditoria.yml` («Auditoría semanal») | Lunes ~08:23 y a mano | Ver «Auditoría». |
-| `copia.yml` («Copia de seguridad») | Cada día ~03:41 y a mano | `scripts/copia.py`: copia de `profiles`, `docs`, `games`, las cuentas (sin contraseñas) y las imágenes del bucket `img`, **cifrada** con `BACKUP_PASSWORD` (el repositorio es público). Se guarda 30 días como «artifact» de la ejecución. Para abrirla: `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in copia-FECHA.tar.gz.enc \| tar xz`. Supabase gratis no hace copias propias. |
+| `copia.yml` («Copia de seguridad») | Cada día ~03:41 y a mano | `scripts/copia.py`: copia de `profiles`, `docs`, `games`, las cuentas (sin contraseñas) y las imágenes del bucket `img`, **cifrada** con `BACKUP_PASSWORD` (el repositorio es público). Se guarda 30 días como «artifact» de la ejecución. Para abrirla: `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in copia-FECHA.tar.gz.enc \| tar xz`. Supabase gratis no hace copias propias. Si falla en `main`, avisa al momento por Telegram con un botón para repetirla. |
 | `bot-telegram.yml` («Configurar bot de Telegram») | Solo a mano | Conecta el bot con la función de Supabase y pone el menú de órdenes. Con «Solo comprobar» no cambia nada: muestra el estado de la conexión y hace una prueba. |
 
 **Secretos del repositorio** (Settings → Secrets and variables → Actions). Solo se listan los nombres:
@@ -97,7 +97,7 @@ Sin IA. Se ejecuta con Node y Playwright en GitHub Actions contra la web publica
 2. Coherencia del catálogo: sets repetidos o mal formados, cartas de sets que no existen y sets sin cartas.
 3. Navegador: portada (ordenador y móvil), `entrar.html` y la colección `carles` (cambiable con la variable `USUARIO`).
    Busca errores de JS, peticiones fallidas, imágenes rotas y scroll horizontal. El 404 inicial de `/<usuario>` es esperado.
-4. Ejecuciones de los últimos 7 días de «Precios», del despliegue de Pages, de «Catálogo» y de «Copia de seguridad».
+4. Ejecuciones en `main` (las de prueba desde una rama no cuentan) de los últimos 7 días de «Precios», del despliegue de Pages, de «Catálogo» y de «Copia de seguridad».
    Un fallo cuenta como error solo si la última ejecución también falló.
 5. 🔒 Seguridad como visitante anónimo, solo con la clave pública: no se leen emails, no se listan perfiles, `profile_by_slug`
    no acepta comodines, sin nombre no se leen cartas, sin sesión no se escribe ni se sube nada, `bot_estadisticas` no es
@@ -122,7 +122,7 @@ Si se lanza desde una rama que no es `main`, no publica nada: sirve para probar 
 
 Edge Function de Supabase (Deno), sin IA. Órdenes: `/auditoria` (lanza el workflow de auditoría), `/estado` (último informe),
 `/usuarios` (cuentas y actividad, separando cartas y juegos), `/almacenamiento` (base de datos por web, imágenes y tamaño de los
-repositorios `tcg` y `juegos`) y `/ayuda`. Cada lunes llega solo el informe de la auditoría.
+repositorios `tcg` y `juegos`), `/copia` (última copia de seguridad, tamaño y cuántas hay guardadas; con botón si falló) y `/ayuda`. Cada lunes llega solo el informe de la auditoría.
 También avisa de cada registro nuevo (con el email enmascarado, por ejemplo `c***@g***.com`).
 
 - **Botones:** `callback_data` = `fix:precios`, `fix:catalogo`, `fix:copia` o `fix:publicar:<id de la ejecución>`; cualquier otra

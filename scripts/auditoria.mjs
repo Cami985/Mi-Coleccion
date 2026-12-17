@@ -114,10 +114,10 @@ if (process.env.GITHUB_REPOSITORY) {
     for (let pagina = 1; pagina <= 10; pagina++) {
       const lote = JSON.parse(execFileSync("gh", ["api",
         `repos/${process.env.GITHUB_REPOSITORY}/actions/runs?per_page=100&page=${pagina}&created=>=${desde}`,
-        "--jq", "[.workflow_runs[] | {id, name, status, conclusion, html_url}]"],
+        "--jq", "{n: (.workflow_runs | length), runs: [.workflow_runs[] | select(.head_branch == \"main\") | {id, name, status, conclusion, html_url}]}"],
         { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 }));
-      runs.push(...lote);
-      if (lote.length < 100) break;
+      runs.push(...lote.runs);   // only runs on main: tests launched from a branch do not count
+      if (lote.n < 100) break;
     }
     // Runs come newest first. A failure only counts as an error if the latest run failed too:
     // once a fix (or the next scheduled run) works, older failures are just a warning.
@@ -146,7 +146,7 @@ if (process.env.GITHUB_REPOSITORY) {
     const desde = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
     const suyas = JSON.parse(execFileSync("gh", ["api",
       `repos/${JUEGOS.repo}/actions/runs?per_page=100&created=>=${desde}`,
-      "--jq", "[.workflow_runs[] | select(.status == \"completed\" and .conclusion != \"cancelled\") | {name, conclusion, html_url}]"],
+      "--jq", "[.workflow_runs[] | select(.head_branch == \"main\" and .status == \"completed\" and .conclusion != \"cancelled\") | {name, conclusion, html_url}]"],
       { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 }));
     for (const nombre of [...new Set(suyas.map(r => r.name))]) {
       const de = suyas.filter(r => r.name === nombre), malas = de.filter(r => r.conclusion === "failure");

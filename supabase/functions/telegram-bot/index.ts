@@ -3,6 +3,7 @@
 //   /estado    → envía el último informe
 //   /usuarios  → cuántos usuarios tiene la web y cuántos han entrado últimamente
 //   /almacenamiento → cuánto ocupan la base de datos, las imágenes y los repositorios de GitHub
+//   /copia     → cuándo se hizo la última copia de seguridad, cuánto ocupa y cuántas hay guardadas
 //   /ayuda     → lista de órdenes
 // Si la auditoría encuentra un fallo con arreglo conocido, el informe trae botones (también en /estado):
 //   🔄 Reintentar precios · 📚 Actualizar catálogo · 🔄 Volver a publicar la web · 💾 Hacer una copia ahora
@@ -170,6 +171,37 @@ async function arreglar(id: string): Promise<string> {
   return `No se pudo lanzar el arreglo (GitHub respondió ${r.status}). Revisa que GITHUB_TOKEN tenga permiso «Actions: read and write» en el repositorio tcg.`;
 }
 
+const fechaMadrid = (iso: string) =>
+  new Date(iso).toLocaleString("es-ES", { timeZone: "Europe/Madrid", dateStyle: "short", timeStyle: "short" });
+
+// Copias de seguridad (workflow copia.yml): la última ejecución y las copias guardadas (artifacts de 30 días).
+async function copias(): Promise<Respuesta> {
+  if (!GH) return "Falta el secreto GITHUB_TOKEN en Supabase: no puedo consultar las copias.";
+  const runs = (await (await github("/actions/workflows/copia.yml/runs?per_page=10")).json())?.workflow_runs ?? [];
+  const hechas = runs.filter((r: { status: string; conclusion: string }) => r.status === "completed" && r.conclusion !== "cancelled");
+  const enCurso = runs.find((r: { status: string }) => r.status !== "completed");
+  const arts = ((await (await github("/actions/artifacts?per_page=100")).json())?.artifacts ?? [])
+    .filter((a: { name: string; expired: boolean }) => a.name.startsWith("copia-") && !a.expired)
+    .sort((a: { created_at: string }, b: { created_at: string }) => b.created_at.localeCompare(a.created_at));
+  const lineas = ["💾 Copias de seguridad", ""];
+  const ultima = hechas[0];
+  if (!ultima) lineas.push("Todavía no se ha hecho ninguna copia.");
+  else if (ultima.conclusion === "success") lineas.push(`✅ Última copia: ${fechaMadrid(ultima.updated_at)}`);
+  else lineas.push(`❌ La última copia falló (${fechaMadrid(ultima.updated_at)})`, ultima.html_url);
+  if (enCurso) lineas.push("⏳ Ahora mismo se está haciendo una copia.");
+  if (arts.length) {
+    const total = arts.reduce((n: number, a: { size_in_bytes: number }) => n + a.size_in_bytes, 0);
+    lineas.push(
+      `Tamaño de la última guardada: ${tamano(arts[0].size_in_bytes)}`,
+      `Copias guardadas: ${arts.length} (${tamano(total)} en total)`,
+      `La más antigua: ${fechaMadrid(arts[arts.length - 1].created_at)}`,
+      "", "Se hace una cada noche y cada copia se guarda 30 días.",
+      "Para descargarlas: GitHub → Actions → «Copia de seguridad» → una ejecución → Artifacts.");
+  } else if (ultima) lineas.push("No hay ninguna copia guardada.");
+  const fallo = !ultima || ultima.conclusion !== "success";
+  return { texto: lineas.join("\n"), botones: fallo && !enCurso ? [{ id: "copia", texto: "💾 Hacer una copia ahora" }] : [] };
+}
+
 async function lanzarAuditoria(): Promise<string> {
   if (!GH) return "Falta el secreto GITHUB_TOKEN en Supabase: no puedo lanzar la auditoría.";
   const r = await github(`/actions/workflows/${WORKFLOW}/dispatches`, {
@@ -227,7 +259,8 @@ async function avisoRegistro(userId: string) {
 }
 
 const AYUDA = "Órdenes:\n/auditoria – lanza la auditoría ahora\n/estado – último informe\n" +
-  "/usuarios – usuarios de la web\n/almacenamiento – espacio ocupado en Supabase y GitHub\n/ayuda – esta lista";
+  "/usuarios – usuarios de la web\n/almacenamiento – espacio ocupado en Supabase y GitHub\n" +
+  "/copia – última copia de seguridad\n/ayuda – esta lista";
 
 Deno.serve(async (req) => {
   // Solo Telegram, con la clave correcta, y solo mensajes de tu chat.
@@ -264,6 +297,7 @@ Deno.serve(async (req) => {
     else if (orden === "/estado") await responder(await ultimoInforme());
     else if (orden === "/usuarios") await responder(await usuarios());
     else if (orden === "/almacenamiento") await responder(await almacenamiento());
+    else if (orden === "/copia") await responder(await copias());
     else await responder(AYUDA);
   } catch (e) {
     await responder(`Algo ha fallado: ${e instanceof Error ? e.message : e}`);
