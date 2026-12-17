@@ -33,6 +33,7 @@ jobs:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
         run: |
+          echo PRUEBA: fallo forzado; exit 1
           if [ -z "$BACKUP_PASSWORD" ]; then echo "Falta el secreto BACKUP_PASSWORD: sin él la copia no se puede cifrar y no se guarda."; exit 1; fi
           if [ -z "$SUPABASE_SECRET_KEY" ]; then echo "Falta el secreto SUPABASE_SECRET_KEY"; exit 1; fi
           umask 077
@@ -52,7 +53,7 @@ jobs:
           retention-days: 30
           compression-level: 0
       - name: Avisar por Telegram si la copia ha fallado
-        if: failure() && github.ref == 'refs/heads/main' && env.TELEGRAM_TOKEN != '' && env.TELEGRAM_CHAT_ID != ''
+        if: failure() && env.TELEGRAM_TOKEN != '' && env.TELEGRAM_CHAT_ID != ''
         env:
           URL_RUN: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
