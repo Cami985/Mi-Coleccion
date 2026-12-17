@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TCG</title>
+<script>try{var t=localStorage.getItem("tcg-theme");document.documentElement.dataset.theme=t==="light"?"light":"dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
@@ -299,6 +300,39 @@ dialog h2[tabindex="-1"]:focus{outline:none}
 .grid.small .tile .acts{display:flex;flex-wrap:nowrap;justify-content:space-between;gap:0;margin-top:2px}
 .grid.small .tile .acts :is(.lnk.ico,.shops>summary){min-width:0;width:26px;min-height:32px;padding:0;justify-content:center}
 .grid.small .tile .acts svg{width:18px;height:18px}.grid.small .shops>summary::after{display:none}
+/* Theme button (header and landing) */
+.themeBtn{width:34px;min-height:34px;padding:0;display:inline-grid;place-items:center;border-radius:50%}.themeBtn .i-sun{display:none}
+:root[data-theme=light] .themeBtn .i-sun{display:block}:root[data-theme=light] .themeBtn .i-moon{display:none}
+.lthemeBtn{position:fixed;top:max(14px,env(safe-area-inset-top));right:16px;width:40px;min-height:40px}
+/* LIGHT THEME: light pages and panels, dark text; the header stays a dark poster (it keeps its own colours). */
+:root[data-theme=light]{color-scheme:light;--bg:#f5f5f7;--ink:#131316;--mute:#5d5e66;--line:#dfdfe4;--card:#ffffff;--red:#131316;--red2:#3a3a42;--yel:#131316;--blue:#2c2c35;--up:#11804a;--down:#c9372c;--acc:#131316}
+:root[data-theme=light] .hero{color-scheme:dark}
+:root[data-theme=light] body::before{opacity:.025}
+:root[data-theme=light] .band:not(.hero) :is(input,select,textarea),:root[data-theme=light] .band:not(.hero) .seg,:root[data-theme=light] .urow,:root[data-theme=light] .prompt,:root[data-theme=light] #landing input{background:#fff}
+:root[data-theme=light] .band:not(.hero) .seg button[aria-pressed=true]{background:#131316;color:#fff}
+:root[data-theme=light] .band:not(.hero) button:hover,:root[data-theme=light] #landing button:hover{border-color:rgb(0 0 0/.25)}
+:root[data-theme=light] .band:not(.hero) button.pri,:root[data-theme=light] #landing button.solid,:root[data-theme=light] dialog button.pri{background:#131316;border-color:#131316;color:#fff}
+:root[data-theme=light] .panel,:root[data-theme=light] .vari,:root[data-theme=light] .grp{background:#fff;box-shadow:0 1px 2px rgb(0 0 0/.04)}
+:root[data-theme=light] .vari .panel{background:#f5f5f7}
+:root[data-theme=light] .upd{background:#ececf0}
+:root[data-theme=light] .tile .pic{background:#e8e8ec}:root[data-theme=light] .tile .pic:hover{border-color:rgb(0 0 0/.22);box-shadow:0 16px 34px rgb(0 0 0/.18)}
+:root[data-theme=light] .thb .th,:root[data-theme=light] .th{background:#e8e8ec}
+:root[data-theme=light] .sugg{background:#fff;box-shadow:0 12px 30px rgb(0 0 0/.12)}
+:root[data-theme=light] .fmenu,:root[data-theme=light] .shops .menu{background:rgb(255 255 255/.86);border-color:rgb(0 0 0/.08);box-shadow:0 20px 50px rgb(0 0 0/.18),inset 0 1px 0 rgb(255 255 255/.6)}
+:root[data-theme=light] .fsec>summary:hover,:root[data-theme=light] .fopts button:hover,:root[data-theme=light] .shops .menu a:hover,:root[data-theme=light] .shops .menu a:focus-visible{background:rgb(0 0 0/.05)}
+:root[data-theme=light] .fsec+.fsec{border-top-color:rgb(0 0 0/.08)}
+:root[data-theme=light] .filt[open]>summary,:root[data-theme=light] .filt>summary:hover{background:rgb(0 0 0/.04);border-color:rgb(0 0 0/.25)}
+:root[data-theme=light] .fcount{background:#131316;color:#fff}
+:root[data-theme=light] dialog:not(#viewDlg){background:rgb(255 255 255/.8);border-color:rgb(0 0 0/.08);box-shadow:0 30px 90px rgb(0 0 0/.25),inset 0 1px 0 rgb(255 255 255/.7)}
+:root[data-theme=light] dialog::backdrop{background:rgb(20 20 25/.3)}
+:root[data-theme=light] #viewDlg::backdrop{background:rgb(5 5 7/.82)}
+:root[data-theme=light] dialog :is(input,select,textarea),:root[data-theme=light] dialog .urow{background:#fff;border-color:rgb(0 0 0/.12)}
+:root[data-theme=light] dialog .sugg{background:#fff;border-color:rgb(0 0 0/.1);box-shadow:0 16px 40px rgb(0 0 0/.15)}
+:root[data-theme=light] dialog .cands label{background:#fff}
+:root[data-theme=light] dialog button:not(.pri):not(.lnk):not(.vclose){background:rgb(0 0 0/.04);border-color:rgb(0 0 0/.12)}
+:root[data-theme=light] #viewDlg{--ink:#f2f2f4;--mute:#8b8b94}
+:root[data-theme=light] .lbox .tag{color:var(--mute)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root[data-theme=light] :is(.fmenu,.shops .menu,dialog:not(#viewDlg)){background:#fff}}
 /* Read-only for anyone but the owner: editing controls and the update notes are hidden (writes are owner-only anyway). */
 .ro :is(#addBtn,#camBtn,.lnk.add,.lnk.del,.lnk[data-e],.updb,#delta,.pulse,.chg){display:none!important}
 /* Account: a quiet pill top-right of the header */
@@ -308,7 +342,7 @@ dialog h2[tabindex="-1"]:focus{outline:none}
 #loginDlg .btns{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}#loginMsg{min-height:1.2em;margin:0;font-size:14px;color:var(--mute)}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
-<section id="landing" hidden><div class="lbox">
+<section id="landing" hidden><button type="button" class="themeBtn lthemeBtn" aria-label="Cambiar a tema claro u oscuro" title="Tema claro / oscuro"><svg class="i-sun" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg><svg class="i-moon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button><div class="lbox">
   <span class="rbtag">Pokémon · Riftbound</span>
   <h1>TCG</h1>
   <p class="sub">Tu colección de cartas con su valor de mercado. Entra o crea tu cuenta para empezar la tuya.</p>
@@ -316,7 +350,7 @@ dialog h2[tabindex="-1"]:focus{outline:none}
   <div class="lsearch"><h2>Buscar una colección</h2><p>Escribe el nombre de usuario completo de alguien para ver sus cartas.</p>
     <form class="lrow" id="uForm" autocomplete="off"><input id="uQ" type="search" placeholder="Nombre de usuario" aria-label="Nombre de usuario" autocapitalize="none" spellcheck="false"><button type="submit">Ver</button></form><p class="umsg" id="uMsg" role="alert"></p></div>
 </div></section>
-<header class="band hero"><div class="acct" id="acct"><span id="acctWho"></span><button type="button" id="acctBtn2" hidden>Perfil</button><button type="button" id="acctBtn">Entrar</button></div><div class="in hgrid">
+<header class="band hero"><div class="acct" id="acct"><span id="acctWho"></span><button type="button" class="themeBtn" aria-label="Cambiar a tema claro u oscuro" title="Tema claro / oscuro"><svg class="i-sun" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg><svg class="i-moon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button><button type="button" id="acctBtn2" hidden>Perfil</button><button type="button" id="acctBtn">Entrar</button></div><div class="in hgrid">
   <div>
     <h1 class="word">TCG</h1><p class="who" id="whoLine"></p><span class="rbtag" id="rbtag">Riftbound · League of Legends</span>
     <p class="sub" id="status">Conectando con tu colección…</p>
@@ -924,6 +958,9 @@ if($('copyBtn'))$('copyBtn').onclick=async()=>{try{await navigator.clipboard.wri
 
 {const tt=$('toTop'),upd=()=>tt.classList.toggle('on',scrollY>600);addEventListener('scroll',upd,{passive:true});upd();
   tt.onclick=()=>scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+// Light / dark theme: saved per device; the header keeps its dark poster look in both.
+const syncTheme=()=>{const l=document.documentElement.dataset.theme==='light';document.querySelectorAll('.themeBtn').forEach(b=>{b.setAttribute('aria-pressed',String(l));b.title=l?'Cambiar a tema oscuro':'Cambiar a tema claro'})};
+document.querySelectorAll('.themeBtn').forEach(b=>b.addEventListener('click',()=>{const t=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=t;try{localStorage.setItem('tcg-theme',t)}catch(e){}syncTheme();if(typeof draw==='function')try{draw()}catch(e){}}));syncTheme();
 render();renderStatus();
 (async()=>{
   db=await openDb();

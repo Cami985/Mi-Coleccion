@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Entrar · TCG</title>
+<script>try{if(localStorage.getItem("tcg-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
@@ -28,6 +29,8 @@ button:disabled{opacity:.6;cursor:default}
 #msg{min-height:1.2em;margin:0;font-size:14px;color:var(--mute)}#msg.bad{color:var(--down)}#msg.ok{color:var(--up)}
 .lnk{border:0;padding:0 4px;min-height:36px;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
 .foot{margin-top:18px;font-size:14px;color:var(--mute);text-align:center}.foot a{color:var(--ink)}
+:root[data-theme=light]{color-scheme:light;--bg:#f5f5f7;--ink:#131316;--mute:#5d5e66;--line:#dfdfe4;--card:#fff}
+:root[data-theme=light] input{background:#fff}:root[data-theme=light] form{background:#fff}
 </style>
 </head>
 <body>
