@@ -4,6 +4,7 @@
 //   /usuarios  → cuántos usuarios tiene la web y cuántos han entrado últimamente
 //   /almacenamiento → cuánto ocupan la base de datos, las imágenes y los repositorios de GitHub
 //   /ayuda     → lista de órdenes
+// Además avisa cuando alguien se registra (lo llama la base de datos: supabase/aviso-registro.sql).
 //
 // Secretos de la función (Supabase → Edge Functions → Secrets):
 //   TELEGRAM_TOKEN    token del bot (de @BotFather)
@@ -155,17 +156,49 @@ async function ultimoInforme(): Promise<string> {
   return `${texto.slice(0, 3500)}\n\nInforme completo: ${c.html_url}`;
 }
 
+// Pista del email sin mostrarlo entero: carles@gmail.com → c***@g***.com
+function pistaEmail(email: string): string {
+  const [nombre, dominio = ""] = email.split("@");
+  const partes = dominio.split(".");
+  const ext = partes.length > 1 ? partes.pop() : "";
+  return `${nombre.slice(0, 1)}***@${(partes.join(".") || "").slice(0, 1)}***${ext ? "." + ext : ""}`;
+}
+
+// Aviso de registro. Solo llega el identificador de la cuenta: se comprueba con Supabase que existe
+// y que se ha creado hace menos de 10 minutos, así nadie puede inventarse avisos.
+async function avisoRegistro(userId: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(userId)) return;
+  const clave = claveSecreta();
+  const r = await fetch(`${SB_URL}/auth/v1/admin/users/${userId}`, {
+    headers: { apikey: clave, Authorization: `Bearer ${clave}` },
+  });
+  if (!r.ok) return;
+  const u = await r.json();
+  const creado = new Date(u.created_at ?? 0);
+  if (Date.now() - creado.getTime() > 10 * 60 * 1000) return;
+  let total = "";
+  try { total = `\nUsuarios registrados en total: ${(await estadisticas()).usuarios}`; } catch { /* sin total */ }
+  const fecha = creado.toLocaleString("es-ES", { timeZone: "Europe/Madrid", dateStyle: "short", timeStyle: "short" });
+  await responder(`👤 Nuevo usuario registrado\nEmail: ${pistaEmail(String(u.email ?? "?"))}\nFecha: ${fecha}` +
+    `\nTiene que confirmar su email antes de poder entrar.${total}`);
+}
+
 const AYUDA = "Órdenes:\n/auditoria – lanza la auditoría ahora\n/estado – último informe\n" +
   "/usuarios – usuarios de la web\n/almacenamiento – espacio ocupado en Supabase y GitHub\n/ayuda – esta lista";
 
 Deno.serve(async (req) => {
   // Solo Telegram, con la clave correcta, y solo mensajes de tu chat.
   if (req.method !== "POST" || !TOKEN || !CHAT) return new Response("no", { status: 404 });
+  const peticion = await req.json().catch(() => ({}));
+  // Aviso de la base de datos (no viene de Telegram): se verifica dentro de avisoRegistro.
+  if (peticion?.tipo === "nuevo_usuario") {
+    try { await avisoRegistro(String(peticion.user_id ?? "")); } catch { /* sin aviso */ }
+    return new Response("ok");
+  }
   if (req.headers.get("x-telegram-bot-api-secret-token") !== await claveWebhook()) {
     return new Response("no", { status: 401 });
   }
-  const update = await req.json().catch(() => ({}));
-  const msg = update.message;
+  const msg = peticion.message;
   if (!msg || String(msg.chat?.id) !== CHAT) return new Response("ok"); // otra persona: se ignora en silencio
 
   const orden = String(msg.text ?? "").trim().split(/[\s@]/)[0].toLowerCase();
