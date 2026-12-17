@@ -30,7 +30,7 @@ jobs:
           clave=$(printf '%s' "$TELEGRAM_TOKEN" | sha256sum | cut -d' ' -f1)
           api="https://api.telegram.org/bot${TELEGRAM_TOKEN}"
           curl -sS --fail-with-body "$api/setWebhook" --data-urlencode "url=$FUNCION" \
-            --data-urlencode "secret_token=$clave" -d 'allowed_updates=["message"]' -d drop_pending_updates=true
+            --data-urlencode "secret_token=$clave" -d 'allowed_updates=["message","callback_query"]' -d drop_pending_updates=true
           echo
           curl -sS --fail-with-body "$api/setMyCommands" -H "Content-Type: application/json" -d '{"commands":[
             {"command":"auditoria","description":"Lanzar la auditoría ahora"},

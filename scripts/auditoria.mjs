@@ -9,6 +9,10 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 
 const BASE = (process.argv[2] || "https://tcgtracker.es/").replace(/\/?$/, "/").toLowerCase();
 const errores = [], avisos = [], ok = [];
+// Fixes with a known solution, offered as buttons in Telegram (the bot runs them: see telegram-bot).
+// id is what the button sends back; only these forms are accepted: precios, catalogo, publicar:<run id>.
+const acciones = [];
+const accion = (id, texto) => { if (!acciones.some(a => a.id === id)) acciones.push({ id, texto }); };
 
 // 1. Code: every JS file must parse, the Python scripts must compile.
 for (const f of ["config.js", "sets.js", "cards.js", "rb.js"]) {
@@ -41,7 +45,10 @@ try {
       if (rotas.length) errores.push(`${lista}: ${rotas.length} cartas mal formadas en ${set}`);
     }
     const vacias = ids.filter(id => !cards[id] || !cards[id].length);
-    if (vacias.length) avisos.push(`${lista}: ${vacias.length} expansiones sin lista de cartas (${vacias.join(", ")}).`);
+    if (vacias.length) {
+      avisos.push(`${lista}: ${vacias.length} expansiones sin lista de cartas (${vacias.join(", ")}).`);
+      accion("catalogo", "📚 Actualizar catálogo");
+    }
   }
   if (errores.length === antes) ok.push(`Catálogo correcto: ${SETS.length} expansiones Pokémon y ${RB_SETS.length} de Riftbound.`);
 } catch (e) { errores.push(`No se pudo leer el catálogo (sets.js / cards.js / rb.js): ${e.message}`); }
@@ -99,17 +106,30 @@ if (process.env.GITHUB_REPOSITORY) {
     for (let pagina = 1; pagina <= 10; pagina++) {
       const lote = JSON.parse(execFileSync("gh", ["api",
         `repos/${process.env.GITHUB_REPOSITORY}/actions/runs?per_page=100&page=${pagina}&created=>=${desde}`,
-        "--jq", "[.workflow_runs[] | {name, status, conclusion, html_url}]"],
+        "--jq", "[.workflow_runs[] | {id, name, status, conclusion, html_url}]"],
         { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 }));
       runs.push(...lote);
       if (lote.length < 100) break;
     }
-    for (const nombre of ["Precios", "pages build and deployment"]) {
-      const suyas = runs.filter(r => r.name === nombre && r.status === "completed");
+    // Runs come newest first. A failure only counts as an error if the latest run failed too:
+    // once a fix (or the next scheduled run) works, older failures are just a warning.
+    const arreglo = {
+      "Precios": r => accion("precios", "🔄 Reintentar precios"),
+      "Catálogo": r => accion("catalogo", "📚 Actualizar catálogo"),
+      "pages build and deployment": r => accion(`publicar:${r.id}`, "🔄 Volver a publicar la web"),
+    };
+    for (const nombre of ["Precios", "pages build and deployment", "Catálogo"]) {
+      const suyas = runs.filter(r => r.name === nombre && r.status === "completed" && r.conclusion !== "cancelled");
       const malas = suyas.filter(r => r.conclusion === "failure");
-      if (!suyas.length) avisos.push(`«${nombre}» no se ha ejecutado en los últimos 7 días.`);
-      else if (malas.length) errores.push(`«${nombre}» falló ${malas.length} de ${suyas.length} veces esta semana. Última: ${malas[0].html_url}`);
-      else ok.push(`«${nombre}»: ${suyas.length} ejecuciones esta semana, todas correctas.`);
+      if (!suyas.length) {
+        if (nombre === "Precios") { avisos.push(`«${nombre}» no se ha ejecutado en los últimos 7 días.`); arreglo[nombre](); }
+        else if (nombre === "Catálogo") avisos.push(`«${nombre}» no se ha ejecutado en los últimos 7 días.`);
+      } else if (suyas[0].conclusion === "failure") {
+        errores.push(`«${nombre}» falló en su última ejecución (${malas.length} de ${suyas.length} fallos esta semana): ${suyas[0].html_url}`);
+        arreglo[nombre](suyas[0]);
+      } else if (malas.length) {
+        avisos.push(`«${nombre}» falló ${malas.length} de ${suyas.length} veces esta semana, pero la última ejecución fue bien.`);
+      } else ok.push(`«${nombre}»: ${suyas.length} ejecuciones esta semana, todas correctas.`);
     }
   } catch (e) { avisos.push(`No se pudo revisar GitHub Actions: ${e.message.split("\n")[0]}`); }
 }
@@ -202,7 +222,12 @@ const lista = a => a.map(x => `- ${x}`).join("\n");
 const md = `## Auditoría semanal — ${new Date().toISOString().slice(0, 10)}\n\n**${estado}** (web revisada: ${BASE})\n\n` +
   (errores.length ? `### Errores\n${lista(errores)}\n\n` : "") +
   (avisos.length ? `### Avisos\n${lista(avisos)}\n\n` : "") +
+  (acciones.length ? `### Se puede arreglar desde Telegram\n${lista(acciones.map(a => a.texto))}\n\n` : "") +
   `### Revisado sin problemas\n${lista(ok)}\n`;
-fs.writeFileSync("auditoria.md", md);
+// The fixes go at the end as a hidden comment, so /estado in the bot can offer the same buttons,
+// and as a Telegram keyboard for the message the workflow sends.
+fs.writeFileSync("auditoria.md", md + (acciones.length ? `\n<!-- acciones: ${JSON.stringify(acciones)} -->\n` : ""));
+fs.writeFileSync("telegram-botones.json", JSON.stringify(acciones.length
+  ? { inline_keyboard: acciones.map(a => [{ text: a.texto, callback_data: `fix:${a.id}` }]) } : {}));
 console.log(md);
 process.exit(errores.length ? 1 : 0);
