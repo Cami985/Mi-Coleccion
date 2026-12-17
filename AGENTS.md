@@ -34,7 +34,7 @@ Web **estática, sin paso de compilación**, publicada con **GitHub Pages** desd
 
 | Archivo | Qué es |
 |---|---|
-| `index.html` | Toda la web: HTML, CSS y JS en un solo archivo (colección, filtros, buscador, alta/edición de cartas, perfil, cuenta). |
+| `index.html` | Toda la web: HTML, CSS y JS en un solo archivo (colección, filtros, buscador, alta/edición de cartas, perfil, cuenta). Incluye el tema claro/oscuro (sigue al sistema si no se ha elegido; se guarda en `localStorage`, clave `tcg-theme`) y el selector de estilo 🎨 (Grafito, Pokémon, TCG y Dragon Ball; la persona dueña no quiere más de 2 o 3 extra). En el desplegable de precios, CardTrader sale como «ofertas desde», por idioma y estado; el precio principal es el de Cardmarket. |
 | `entrar.html` | Página de inicio de sesión y registro (email y contraseña). |
 | `404.html` | GitHub Pages no tiene la página `/<usuario>`: este 404 redirige a `/?u=<usuario>` y la web vuelve a mostrar `/<usuario>`. Funciona en el dominio propio (`/`) y en github.io (`/tcg/`). |
 | `config.js` | URL de Supabase y **clave pública** (publishable). Son públicas a propósito: la seguridad está en las reglas de la base de datos. |
@@ -147,14 +147,13 @@ También avisa de cada registro nuevo (con el email enmascarado, por ejemplo `c*
 - **Hecho:** HTTPS vigilado por la auditoría; ninguna clave secreta en el repositorio ni en su historial; copia de seguridad diaria
   cifrada; Dependabot y aviso de versión de supabase-js; los errores de la web solo muestran mensajes amables (el detalle va a la
   consola del navegador); las contraseñas nuevas piden al menos 8 caracteres en la web.
-- **Pendiente de la persona dueña (en paneles, no se puede desde el código):**
-  - GitHub → Settings → Pages → **Enforce HTTPS** (la auditoría avisa si falta).
-  - Secreto `BACKUP_PASSWORD` en GitHub (y guardar esa contraseña en un gestor de contraseñas: sin ella las copias no se abren).
-  - Supabase → Authentication → **Rate Limits** (límite de intentos) y contraseña mínima de 8 caracteres en Authentication → Providers → Email.
-  - Borrar las ramas ya fusionadas en GitHub → Branches, y activar Settings → General → «Automatically delete head branches».
+- **Hecho en paneles (diciembre de 2026):** HTTPS forzado, secreto `BACKUP_PASSWORD` (sin esa contraseña las copias no se abren: debe estar en un gestor de
+  contraseñas de la persona dueña), límite de intentos de inicio de sesión en Supabase (recomendado: 15 cada 5 minutos), ramas viejas borradas
+  y «Automatically delete head branches» activado.
 
 ## Pendiente
 
+- **Contraseña mínima de 8 caracteres** en Supabase → Authentication → Providers → Email (si no está hecho).
 - **Token `GITHUB_TOKEN` del bot:** se pegó una vez en un chat; conviene regenerarlo y actualizarlo en Supabase.
 - **Supabase → URL Configuration:** si no está hecho, poner Site URL `https://tcgtracker.es/` y añadir `https://tcgtracker.es/**`.
 - **Ideas aprobadas:** ver `PENDIENTE.md` (avisos por email de subidas de precio con Brevo; pasar el código a privado con Cloudflare Pages).
