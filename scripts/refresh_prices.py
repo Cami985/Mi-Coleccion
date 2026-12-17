@@ -116,7 +116,7 @@ def ct_price(token, bp, c):
         ol = next((v for k, v in ph.items() if k.endswith("language")), None)
         if ol and str(ol).lower() != lang.lower():
             continue
-        rev = any(v is True for k, v in ph.items() if "reverse" in k)
+        rev = any(v is True for k, v in ph.items() if "reverse" in k or k.endswith("_foil"))
         if rev != want_rev:
             continue
         cur = o["price"].get("currency") or "EUR"
@@ -493,6 +493,82 @@ def rb_price(c, now, old, imgdir, imgs, token=None):
         return doc
     return {**base, "ok": False, "why": "sin precio en Cardmarket, TCGplayer ni CardTrader"}
 
+def is_db(c):
+    return c.get("game") == "db" or str(c.get("setId") or "").startswith("db-")
+
+def db_catalog():
+    """db.js (Dragon Ball catalogue of the page): {setId: (CardTrader expansion, [rows])}; row = [id, name, rarity, cm, bp]."""
+    if "dbcat" not in _cache:
+        cat = {}
+        try:
+            t = (Path(__file__).resolve().parent.parent / "db.js").read_text(encoding="utf8")
+            sets = json.loads(re.search(r"const DB_SETS=(\[.*?\]);\n", t, re.S).group(1))
+            cards = json.loads(re.search(r"const DB_CARDS=(\{.*?\});\n", t, re.S).group(1))
+            cat = {s[0]: (s[5] if len(s) > 5 else None, cards.get(s[0], [])) for s in sets}
+        except Exception:
+            pass
+        _cache["dbcat"] = cat
+    return _cache["dbcat"]
+
+def db_data():
+    """Cardmarket guide and product list of Dragon Ball Super (game 13, Masters and Fusion World together)."""
+    if "db" not in _cache:
+        g = fetch(CM + "priceGuide/price_guide_13.json") or {"priceGuides": []}
+        pr = fetch(CM + "productList/products_singles_13.json") or {"products": []}
+        _cache["db"] = ({x["idProduct"]: x for x in g["priceGuides"]}, {x["idProduct"]: x for x in pr["products"]},
+                        g.get("createdAt"))
+    return _cache["db"]
+
+def db_price(c, now, old, imgdir, imgs, token=None):
+    """Dragon Ball Super price: Cardmarket sales (normal columns, or foil when a card only sells in foil), else the
+    cheapest CardTrader copy in its language and condition or better, else Cardmarket's cheapest copy.
+    Picture: the CardTrader one of this exact card."""
+    G, P, created = db_data()
+    exp, rows = db_catalog().get(c.get("setId"), (None, []))
+    pid = int(c["cmId"]) if str(c.get("cmId") or "").isdigit() else None
+    num = str(c.get("number") or "").strip()
+    row = next((r for r in rows if pid and r[3] == pid), None) or next((r for r in rows if r[0].split("~")[0] == num), None)
+    if not pid and row and row[3]:
+        pid = row[3]
+    bp = row[4] if row else None
+    o = old.get(c["id"]) or {}
+    tid = "ctdb%s" % bp if bp else None
+    pic = {"tid": tid, "il": c.get("lang")}
+    if o.get("img") and o.get("tid") == tid:
+        pic["img"] = o["img"]
+    elif imgdir and bp and exp and token:
+        b = next((x for x in (ct_get(token, "/blueprints/export?expansion_id=%s" % exp) or []) if x.get("id") == bp), None)
+        im = (b or {}).get("image") or {}
+        url = (im.get("show") or {}).get("url") or im.get("url")
+        if url:
+            fp = str(Path(imgdir) / (c["id"] + (".webp" if url.endswith(".webp") else ".jpg")))
+            try:
+                with urllib.request.urlopen(urllib.request.Request("https://cardtrader.com" + url, headers=UA), timeout=60) as resp:
+                    Path(fp).write_bytes(resp.read())
+                imgs[c["id"]] = fp
+            except Exception:
+                pass
+    ct = ct_price(token, bp, c) if bp else None
+    base = {"game": "db", "pid": pid, "cmName": (P.get(pid) or {}).get("name") if pid else None, "rev": False,
+            "upd": created, "bp": bp, "ct": ct, "at": now, **pic}
+    g = (G.get(pid) if pid else None) or {}
+    val = lambda k: g.get(k) if (g.get(k) or 0) > 0 else None
+    sfx = "" if (val("trend") or val("avg30") or val("avg") or val("avg7")) else "-foil"
+    k = lambda n: val(n + sfx)
+    doc = {**base, "ok": True, "foil": bool(sfx), "trend": k("trend"), "avg": k("avg"), "low": val("low") or val("low-foil"),
+           "avg1": k("avg1"), "avg7": k("avg7"), "avg30": k("avg30"), "key": "cm"}
+    if doc["trend"] or doc["avg30"] or doc["avg"] or doc["avg7"]:
+        if not doc["trend"]:
+            doc["trend"] = doc["avg7"] or doc["avg30"] or doc["avg"]
+        return doc
+    if ct and ct.get("low"):
+        return {**base, "ok": False, "key": "ct", "low": doc["low"],
+                "why": ("sin ventas en Cardmarket" if pid else "no está en Cardmarket") + ": copia más barata en CardTrader"}
+    if doc["low"]:
+        doc.update(trend=doc["low"], lowOnly=True)
+        return doc
+    return {**base, "ok": False, "why": "sin precio en Cardmarket ni en CardTrader"}
+
 def ref_value(doc):
     """(EUR value, source) the page shows: Cardmarket (or the manual estimate) when ok; else the source in
     doc["key"] (TCGplayer / CardTrader); else CardTrader, then TCGplayer."""
@@ -523,8 +599,8 @@ def main(src, dst, existing=None, imgdir=None):
     out, total, ok, fail = {}, 0.0, 0, 0
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     for c in cards:
-        if is_rb(c):
-            doc = rb_price(c, now, old, imgdir, imgs, token)
+        if is_rb(c) or is_db(c):
+            doc = (db_price if is_db(c) else rb_price)(c, now, old, imgdir, imgs, token)
             out[c["id"]] = doc
             v, _ = ref_value(doc)
             if v:

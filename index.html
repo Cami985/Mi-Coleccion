@@ -145,7 +145,7 @@ form.f h2{grid-column:1/-1;margin:0}
    for gains/losses; each game keeps a pinpoint dot (Pokémon yellow, Riftbound gold). TYPE: Space Grotesk + Inter,
    JetBrains Mono for figures and labels. */
 :root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;--bg:#09090b;--ink:#f2f2f4;--mute:#8b8b94;--line:#222227;--card:#111114;--red:#f2f2f4;--red2:#c9c9cf;--yel:#f2f2f4;--blue:#d6d6dc;--up:#5ee39a;--down:#ff6b61;--acc:#f2f2f4;--dot:#ffcb05;--mono:"JetBrains Mono",ui-monospace,monospace}
-:root[data-game=rb]{--dot:#c89b3c}:root[data-game=all]{--dot:linear-gradient(90deg,#ffcb05,#c89b3c)}
+:root[data-game=rb]{--dot:#c89b3c}:root[data-game=db]{--dot:#ff8a00}:root[data-game=all]{--dot:linear-gradient(90deg,#ffcb05,#c89b3c)}
 body{background:var(--bg);font-family:Inter,system-ui,sans-serif;letter-spacing:-.005em}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 .band{position:relative;z-index:1}
@@ -408,6 +408,11 @@ button.themeBtn,.acct button.themeBtn{position:relative;width:60px;min-height:0;
 :root[data-style=dbz][data-theme=dark] .tile .pic{background:var(--card)}
 :root[data-style=dbz]:is([data-theme=light],[data-theme=dark]) .fopts button[aria-checked=true],:root[data-style=dbz]:is([data-theme=light],[data-theme=dark]) .filt>summary svg{color:var(--acc)}
 :root[data-style=dbz]:is([data-theme=light],[data-theme=dark]) .themeBtn .sw-knob{background:var(--acc)}:root[data-style=dbz]:is([data-theme=light],[data-theme=dark]) .themeBtn .sw-ico{color:var(--mute)}:root[data-style=dbz][data-theme=dark] .themeBtn .sw-moon,:root[data-style=dbz][data-theme=light] .themeBtn .sw-sun{color:var(--acc-ink)}
+/* Game selector with 4 games: fits on phones (smaller, no wrapping; scrolls sideways only if still too narrow) */
+.gamesel{max-width:100%;overflow-x:auto;scrollbar-width:none}.gamesel::-webkit-scrollbar{display:none}
+.gamesel button{white-space:nowrap;flex:none}
+@media(max-width:480px){.gamesel button{padding:0 11px;font-size:14.5px}#acctWho{display:none}}
+@media(max-width:360px){.gamesel button{padding:0 8px;font-size:13.5px}}
 /* Read-only for anyone but the owner: editing controls and the update notes are hidden (writes are owner-only anyway). */
 .ro :is(#addBtn,#camBtn,.lnk.add,.lnk.del,.lnk[data-e],.updb,#delta,.pulse,.chg){display:none!important}
 /* Account: a quiet pill top-right of the header */
@@ -429,7 +434,7 @@ button.themeBtn,.acct button.themeBtn{position:relative;width:60px;min-height:0;
   <div>
     <h1 class="word">TCG</h1><p class="who" id="whoLine"></p><span class="rbtag" id="rbtag">Riftbound · League of Legends</span>
     <p class="sub" id="status">Conectando con tu colección…</p>
-    <div class="seg gamesel" id="gameSeg" role="group" aria-label="Juego"><button type="button" data-g="all">Todo</button><button type="button" data-g="pk">Pokémon</button><button type="button" data-g="rb">Riftbound</button></div>
+    <div class="seg gamesel" id="gameSeg" role="group" aria-label="Juego"><button type="button" data-g="all">Todo</button><button type="button" data-g="pk">Pokémon</button><button type="button" data-g="rb">Riftbound</button><button type="button" data-g="db">Dragon Ball</button></div>
     <div class="tag">
       <div class="lbl" id="metricLbl">Valor en Cardmarket (media 7 días)</div>
       <div class="big num" id="total">—</div>
@@ -631,7 +636,7 @@ const fold=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerC
 const SIDX=SETS_.map(s=>fold(s.join(' ')));
 let sAct=-1,sHits=[];
 function showSugg(){const q=fold($('fSet').value.trim()).split(/\s+/).filter(Boolean);
-  sHits=SETS_.filter((s,i)=>(GAME()==='all'||(isRbSet(s)?'rb':'pk')===GAME())&&q.every(w=>SIDX[i].includes(w))).slice(0,80);sAct=-1;
+  sHits=SETS_.filter((s,i)=>(GAME()==='all'||setGameOf(s)===GAME())&&q.every(w=>SIDX[i].includes(w))).slice(0,80);sAct=-1;
   $('sugg').innerHTML=sHits.length?sHits.map((s,i)=>'<div role="option" data-i="'+i+'">'+esc(s[1])+'<small>'+esc((s[2]?s[2]+' · ':'')+s[3]+' · '+s[4]+' cartas')+'</small></div>').join(''):'<div class="none">Ningún set coincide.</div>';
   $('sugg').classList.add('on');$('fSet').setAttribute('aria-expanded','true')}
 function hideSugg(){$('sugg').classList.remove('on');$('fSet').setAttribute('aria-expanded','false')}
@@ -648,7 +653,7 @@ let CIDX=null,nAct=-1,nHits=[];
 const SEXTRA={'30th':['mep'],'30th-c':['mep']};
 const SALIAS={mep:'promo primer compañero first partner 30 aniversario 30th',svp:'promo',swshp:'promo',smp:'promo',xyp:'promo',bwp:'promo'};
 function cardIdx(){if(CIDX)return CIDX;CIDX=[];const C=typeof CARDS==='object'&&CARDS?CARDS:{};
-  for(const st of SETS_){const L=C[st[0]];if(!Array.isArray(L))continue;const PR=(typeof PRINTED==='object'&&PRINTED&&PRINTED[st[0]])||{},sk=fold(st[1]+' '+(st[2]||'')+' '+st[0]+' '+(SALIAS[st[0]]||'')).replace(/[’']/g,'');for(const r of L){const pp=PR[String(r[0])];CIDX.push({st,g:isRbSet(st)?'rb':'pk',n:String(r[0]),es:String(r[1]),en:r[2]?String(r[2]):'',k:fold(r[1]+' '+(r[2]||'')+(pp?' '+pp[0]:'')),sk,p:pp?String(pp[0]):'',cm:pp&&pp[1]?pp[1]:''})}}
+  for(const st of SETS_){const L=C[st[0]];if(!Array.isArray(L))continue;const PR=(typeof PRINTED==='object'&&PRINTED&&PRINTED[st[0]])||{},sk=fold(st[1]+' '+(st[2]||'')+' '+st[0]+' '+(SALIAS[st[0]]||'')).replace(/[’']/g,'');for(const r of L){const pp=PR[String(r[0])];CIDX.push({st,g:setGameOf(st),n:String(r[0]),es:String(r[1]),en:r[2]?String(r[2]):'',k:fold(r[1]+' '+(r[2]||'')+(pp?' '+pp[0]:'')),sk,p:pp?String(pp[0]):'',cm:pp&&pp[1]?pp[1]:''})}}
   return CIDX}
 const numOf=(x)=>x.p?x.p:/^\d+$/.test(x.n)&&!/promo/i.test(x.st[1]+' '+(x.st[2]||''))&&x.st[4]?x.n.padStart(String(x.st[4]).length,'0')+'/'+x.st[4]:x.n;
 function showNSugg(){const raw=fold($('fName').value.trim()).replace(/[’']/g,'').replace(/\s*\/\s*/g,'/');const q=raw.split(/\s+/).filter(Boolean);
@@ -722,7 +727,7 @@ function openView(c){const p=priceOf(c),x=pick(c),im=imgOf(p),v=$('viewDlg'),img
   $('vName').textContent=c.name+(c.qty>1?' ×'+c.qty:'');$('vSet').textContent=[c.setName,c.number,c.lang].filter(Boolean).join(' · ');
   $('vPrice').textContent=x?fmt(x.v):'Sin precio todavía';$('vSrc').textContent=x?(x.s==='cm'?'Cardmarket · '+(MLBL[$('metric').value]||''):'Precio de '+(SRCN[x.s]||'')):'';
   v.showModal();const tid=p&&p.tid;
-  if(tid&&!/^ct\d/.test(tid)&&c.game!=='rb'){const want=c.id;(async()=>{for(const l of [...new Set([VLANG[c.lang]||'en','en'])]){try{const r=await fetch('https://api.tcgdex.net/v2/'+l+'/cards/'+encodeURIComponent(tid));if(!r.ok)continue;const d=await r.json();
+  if(tid&&!/^ct\d/.test(tid)&&c.game!=='rb'&&c.game!=='db'){const want=c.id;(async()=>{for(const l of [...new Set([VLANG[c.lang]||'en','en'])]){try{const r=await fetch('https://api.tcgdex.net/v2/'+l+'/cards/'+encodeURIComponent(tid));if(!r.ok)continue;const d=await r.json();
     if(d.image&&v.open&&v.dataset.c===want){const hi=new Image();hi.onload=()=>{if(v.open&&v.dataset.c===want){img.src=hi.src;img.hidden=false;$('vPh').hidden=true}};hi.src=d.image+'/high.webp'}return}catch(e){}}})()}
   v.dataset.c=c.id}
 $('viewDlg').addEventListener('click',()=>$('viewDlg').close());
@@ -737,10 +742,16 @@ function change(c,m){const p=priceOf(c);const H=p&&Array.isArray(p.hist)?p.hist.
   const a=H[H.length-1],b=H[H.length-2],va=pv(a,m),vb=pv(b,m);if(va==null||vb==null)return null;const q=+c.qty||1;
   return{u:va-vb,d:(va-vb)*q,base:vb*q,pct:(va-vb)/vb*100,from:b.d}}
 const isRbSet=s=>!!s&&s[3]==='Riftbound';
-const gameOf=c=>c.game==='rb'||isRbSet(setById.get(c.setId))?'rb':'pk';
-const GAME=()=>ls.game==='pk'||ls.game==='rb'?ls.game:'all';
+const isDbSet=s=>!!s&&String(s[3]).startsWith('Dragon Ball');
+const setGameOf=s=>isRbSet(s)?'rb':isDbSet(s)?'db':'pk';
+const gameOf=c=>c.game==='rb'||c.game==='db'?c.game:isRbSet(setById.get(c.setId))?'rb':isDbSet(setById.get(c.setId))||String(c.setId||'').startsWith('db-')?'db':'pk';
+const GAMES={pk:'Pokémon',rb:'Riftbound',db:'Dragon Ball'};
+const GAME=()=>GAMES[ls.game]?ls.game:'all';
 const inGame=c=>GAME()==='all'||gameOf(c)===GAME();
-const setGame=g=>{ls.game=g==='pk'||g==='rb'?g:'all';const rb=GAME()==='rb',ha=$('heroArt');document.documentElement.dataset.game=rb?'rb':GAME()==='all'?'all':'pk';const tg=$('rbtag');if(tg)tg.innerHTML=rb?'Riftbound · League of Legends':GAME()==='all'?'<b>Pokémon</b> × <i>Riftbound</i>':'Pokémon TCG';if(ha){const src=rb?'img/rb-arte.svg':'img/hero-arte.jpg';if(ha.getAttribute('src')!==src){ha.src=src;ha.alt=rb?'Cristal hextech dentro de anillos de runas doradas sobre el cielo nocturno de Runeterra':'Ilustración de Charizard, Psyduck, Ivysaur y otros Pokémon en plena batalla'}}document.title=rb?'TCG · Riftbound':GAME()==='all'?'TCG':'TCG · Pokémon';document.querySelectorAll('#gameSeg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.g===GAME())))};
+const setGame=g=>{ls.game=GAMES[g]?g:'all';const G=GAME(),ha=$('heroArt');document.documentElement.dataset.game=G;const tg=$('rbtag');
+  if(tg)tg.innerHTML=G==='rb'?'Riftbound · League of Legends':G==='db'?'Dragon Ball Super Card Game':G==='all'?'<b>Pokémon</b> × <i>Riftbound</i> × <b>Dragon Ball</b>':'Pokémon TCG';
+  if(ha){const src=G==='rb'?'img/rb-arte.svg':G==='db'?'img/db-arte.svg':'img/hero-arte.jpg';if(ha.getAttribute('src')!==src){ha.src=src;ha.alt=G==='rb'?'Cristal hextech dentro de anillos de runas doradas sobre el cielo nocturno de Runeterra':G==='db'?'Esfera naranja con estrellas rojas sobre un cielo azul nocturno':'Ilustración de Charizard, Psyduck, Ivysaur y otros Pokémon en plena batalla'}}
+  document.title=G==='all'?'TCG':'TCG · '+GAMES[G];document.querySelectorAll('#gameSeg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.g===G)));if(G!=='pk'&&G!=='rb'&&$('dlg')&&$('dlg').open)loadDb()};
 const FLAGS={
 'Español':'<rect width="30" height="20" fill="#c60b1e"/><rect y="5" width="30" height="10" fill="#ffc400"/>',
 'Inglés':'<rect width="30" height="20" fill="#012169"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0L30 20M30 0L0 20" stroke="#c8102e" stroke-width="1.6"/><path d="M15 0v20M0 10h30" stroke="#fff" stroke-width="6"/><path d="M15 0v20M0 10h30" stroke="#c8102e" stroke-width="3.4"/>',
@@ -803,7 +814,7 @@ function render(){
   if(!R.length&&$('langF').value){w.innerHTML='<div class="state">No tienes cartas en '+esc($('langF').value.toLowerCase())+'.</div>';$('foot').textContent='';return}
   if(!R.length){w.innerHTML='<div class="state">'+(document.documentElement.classList.contains('ro')?'Esta colección todavía no tiene cartas.':'Tu carpeta está vacía. Pulsa “Añadir carta” para empezar.')+'</div>';$('foot').textContent='';return}
   if(!L.length){w.innerHTML='<div class="state">Ninguna carta coincide con “'+esc(q)+'”.</div>';return}
-  const linkOf=(c,p)=>{const pid=/^\d+$/.test(String(c.cmId??''))?c.cmId:(p&&/^\d+$/.test(String(p.pid??''))?p.pid:null);return pid?'https://www.cardmarket.com/es/Pokemon/Products?idProduct='+pid:'https://www.cardmarket.com/es/Pokemon/Products/Search?searchString='+encodeURIComponent(c.name)};
+  const linkOf=(c,p)=>{const pid=/^\d+$/.test(String(c.cmId??''))?c.cmId:(p&&/^\d+$/.test(String(p.pid??''))?p.pid:null);const gm={pk:'Pokemon',rb:'Riftbound',db:'DragonBallSuper'}[gameOf(c)];return pid?'https://www.cardmarket.com/es/'+gm+'/Products?idProduct='+pid:'https://www.cardmarket.com/es/'+gm+'/Products/Search?searchString='+encodeURIComponent(c.name)};
   const shops=(c,p)=>{const L=[],no=[];const lang=LNAME[c.lang]||'en '+String(c.lang).toLowerCase();
     L.push(['Cardmarket',linkOf(c,p),p&&p.avg7>0?fmt(p.avg7):p&&p.trend>0?fmt(p.trend):'',p&&p.avg7>0?'Media de los últimos 7 días':'Precio tendencia']);
     // CardTrader: offers from (cheapest) in the card's language and exactly its condition (once the automatic task has
@@ -877,7 +888,17 @@ $('toastT').onclick=()=>{$('toast').classList.remove('on');undo=null};
 function toast(msg,fn){$('toastT').textContent=msg;undo=fn;$('undoBtn').style.display=fn?'':'none';$('toast').classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>{$('toast').classList.remove('on');undo=null},6000)}
 $('undoBtn').onclick=async()=>{const f=undo;undo=null;$('toast').classList.remove('on');if(f)await f()};
 
+// Dragon Ball catalogue (db.js, ~230 KB): loaded only when adding or editing a card, and once. It is merged into
+// the same lists as Pokémon and Riftbound (SETS, CARDS, PRINTED), so search and validation work the same way.
+let dbLoad=null;
+function loadDb(){if(dbLoad)return dbLoad;dbLoad=new Promise(ok=>{const sc=document.createElement('script');sc.src='db.js?v='+(window.DB_VER||'1');sc.async=true;
+  sc.onload=()=>{try{const R=DB_R,C=typeof CARDS==='object'&&CARDS?CARDS:(window.CARDS={}),P=typeof PRINTED==='object'&&PRINTED?PRINTED:(window.PRINTED={});
+      for(const st of DB_SETS){if(setById.has(st[0]))continue;SETS_.push(st);setById.set(st[0],st);labelToSet.set(setLabel(st),st);SIDX.push(fold(st.join(' ')));
+        const rows=DB_CARDS[st[0]]||[];C[st[0]]=rows.map(r=>[r[0],r[1],R[r[2]]||'']);const pr=P[st[0]]={};for(const r of rows)pr[r[0]]=[r[0].split('~')[0],r[3]||null]}
+      CIDX=null;const a=document.activeElement;if(a&&a.id==='fName')showNSugg();else if(a&&a.id==='fSet')showSugg();else if(a&&a.id==='fNum')showCSugg()}catch(e){}ok(true)};
+  sc.onerror=()=>{dbLoad=null;ok(false)};document.head.appendChild(sc)});return dbLoad}
 function openDlg(c){
+  if(GAME()!=='pk'&&GAME()!=='rb'||c&&gameOf(c)==='db')loadDb();
   editing=c||null;$('fFrom').textContent='';$('dlgT').textContent=c?'Editar carta':'Añadir carta';$('fErr').textContent='';
   const s=c&&setById.get(c.setId);
   $('fName').value=c?c.name:'';$('fSet').value=c?(s?setLabel(s):c.setName||''):'';$('fNum').value=c?c.number||'':'';
@@ -958,7 +979,7 @@ function cmHint(){const r=parseCm($('fCm').value),h=$('cmHint');h.textContent=r.
 $('fCm').addEventListener('input',cmHint);
 // Provisional price and picture straight from TCGdex (free, no key, a couple of seconds). Pokémon only.
 async function quickPrice(c){
-  if(!c.setId||c.game==='rb')return null;
+  if(!c.setId||c.game==='rb'||c.game==='db')return null;
   const T='https://api.tcgdex.net/v2/en/',get=async u=>{const r=await fetch(T+u);if(!r.ok)throw new Error(r.status);return r.json()};
   const set=await get('sets/'+encodeURIComponent(c.setId)),L=set.cards||[];
   const n=x=>String(x||'').split('/')[0].trim().toLowerCase().replace(/^0+(?=[0-9])/,'');
@@ -976,6 +997,7 @@ $('form').addEventListener('submit',async e=>{
   const qty=Math.max(1,Math.round(+$('fQty').value||1));
   const cm=parseCm($('fCm').value);if(cm.msg){$('fErr').textContent=cm.msg;$('fCm').focus();return}
   const prev=editing;
+  if((GAME()==='all'||GAME()==='db'||prev&&gameOf(prev)==='db')&&!(await loadDb()))return void($('fErr').textContent='No se pudo cargar la lista de cartas de Dragon Ball. Revisa la conexión y vuelve a intentarlo.');
   // Only real cards: the name, set and number must be one card of the catalogue (pick it from the suggestions).
   // Exceptions: a card already saved whose name/set/number are not changed, or a set without card list with its Cardmarket id.
   const kept=prev&&name===prev.name&&st===(setById.get(prev.setId)?setLabel(setById.get(prev.setId)):prev.setName||'')&&$('fNum').value.trim()===String(prev.number||'');
@@ -988,7 +1010,7 @@ $('form').addEventListener('submit',async e=>{
   if(hit){$('fName').value=hit.es;$('fNum').value=numOf(hit)}
   const S=hit?hit.st:s;
   const spec=special?{special:true}:kept&&prev.special?{special:true,...(prev.ver?{ver:true}:{})}:{};
-  const doc={game:isRbSet(S)?'rb':(prev&&prev.game==='rb'&&!S?'rb':(GAME()==='rb'&&!S?'rb':'pk')),name:hit?hit.es:name,setId:S?S[0]:'',setName:S?(S[1]):st,number:hit?numOf(hit):$('fNum').value.trim(),lang:$('fLang').value,cond:$('fCond').value,qty,reverse:false,cmId:cm.id||null,added:prev?prev.added||Date.now():Date.now(),...spec};
+  const doc={game:S?setGameOf(S):(prev&&(prev.game==='rb'||prev.game==='db')?prev.game:(GAME()==='rb'||GAME()==='db'?GAME():'pk')),name:hit?hit.es:name,setId:S?S[0]:'',setName:S?(S[1]):st,number:hit?numOf(hit):$('fNum').value.trim(),lang:$('fLang').value,cond:$('fCond').value,qty,reverse:false,cmId:cm.id||null,added:prev?prev.added||Date.now():Date.now(),...spec};
   const ref=prev?db.collection('cards').doc(prev.id):db.collection('cards').doc();
   const same=prev&&['name','setId','number','lang','cmId','game'].every(k=>String(prev[k]??'')===String(doc[k]??''));
   if(same&&prev.quick)doc.quick=prev.quick;
@@ -996,6 +1018,7 @@ $('form').addEventListener('submit',async e=>{
     if(same){toast('Carta actualizada.');return}
     if(doc.special){toast('Carta especial guardada. Se comprobará en Cardmarket y tendrá su nombre oficial y su precio en menos de una hora.');kick();return}
     toast(prev?'Carta actualizada. Buscando su precio…':'Carta añadida. Buscando su precio…');kick();
+    if(doc.game!=='pk'){toast((prev?'Carta actualizada.':'Carta añadida.')+' Su precio y su imagen llegarán en menos de una hora.');return}
     const q=await quickPrice(doc).catch(()=>null);
     if(q){await ref.set({...doc,quick:q});const v=q.avg7||q.trend||q.avg30||q.avg;
       toast(v?'Precio encontrado: '+fmt(v)+(q.avg7?' (media 7 días)':'')+'. Las demás tiendas se añaden en menos de una hora.':'Imagen encontrada. Su precio llegará en menos de una hora.')}

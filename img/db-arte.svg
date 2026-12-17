@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="sky" cx="70%" cy="20%" r="90%"><stop offset="0" stop-color="#2b4fb3"/><stop offset=".55" stop-color="#14286b"/><stop offset="1" stop-color="#070d2b"/></radialGradient>
+    <radialGradient id="ball" cx="38%" cy="32%" r="70%"><stop offset="0" stop-color="#fff3b0"/><stop offset=".25" stop-color="#ffc233"/><stop offset=".75" stop-color="#ff8a00"/><stop offset="1" stop-color="#c25200"/></radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffb03a" stop-opacity=".55"/><stop offset="1" stop-color="#ffb03a" stop-opacity="0"/></radialGradient>
+    <path id="star" d="M0-1L.235-.324.951-.309.38.118.588.809 0 .4-.588.809-.38.118-.951-.309-.235-.324z"/>
+  </defs>
+  <rect width="800" height="450" fill="url(#sky)"/>
+  <g fill="#fff" opacity=".7"><circle cx="90" cy="70" r="1.6"/><circle cx="180" cy="300" r="1.2"/><circle cx="300" cy="120" r="1.4"/><circle cx="640" cy="390" r="1.3"/><circle cx="720" cy="90" r="1.5"/><circle cx="60" cy="380" r="1.1"/><circle cx="420" cy="40" r="1.2"/></g>
+  <g stroke="#ffd23f" stroke-opacity=".25" stroke-width="2" fill="none"><path d="M-20 360 Q260 250 520 300 T860 220"/><path d="M-20 400 Q300 300 560 350 T860 280"/></g>
+  <circle cx="530" cy="215" r="200" fill="url(#glow)"/>
+  <circle cx="530" cy="215" r="130" fill="url(#ball)"/>
+  <ellipse cx="488" cy="160" rx="46" ry="26" fill="#fff" opacity=".45" transform="rotate(-30 488 160)"/>
+  <g fill="#d3281e"><use href="#star" transform="translate(500 205) scale(26)"/><use href="#star" transform="translate(562 205) scale(26)"/><use href="#star" transform="translate(500 262) scale(26)"/><use href="#star" transform="translate(562 262) scale(26)"/></g>
+  <g fill="#ffcf5a" opacity=".9"><circle cx="230" cy="190" r="34"/><circle cx="330" cy="330" r="24"/><circle cx="700" cy="330" r="30"/></g>
+  <g fill="#d3281e"><use href="#star" transform="translate(230 190) scale(11)"/><use href="#star" transform="translate(330 330) scale(8)"/><use href="#star" transform="translate(690 322) scale(7)"/><use href="#star" transform="translate(712 340) scale(7)"/></g>
+</svg>

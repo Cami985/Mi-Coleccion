@@ -28,11 +28,11 @@ begin
      or (d->>'qty')::numeric <> trunc((d->>'qty')::numeric) then
     raise exception 'Cantidad no válida';
   end if;
-  if length(coalesce(d->>'name', '')) not between 1 and 80
+  if length(coalesce(d->>'name', '')) not between 1 and 120
      or length(coalesce(d->>'setName', '')) > 120
      or length(coalesce(d->>'number', '')) > 20
      or coalesce(d->>'setId', '') !~ '^[a-z0-9.-]{0,20}$'
-     or coalesce(d->>'game', 'pk') not in ('pk', 'rb') then
+     or coalesce(d->>'game', 'pk') not in ('pk', 'rb', 'db') then
     raise exception 'Datos de la carta no válidos';
   end if;
   -- "ver" (special card checked in Cardmarket) is only set by the automatic task. A user may keep it when editing

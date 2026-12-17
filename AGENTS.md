@@ -20,7 +20,7 @@ Ideas aprobadas para más adelante: `PENDIENTE.md`.
 
 ## Qué es
 
-Web para guardar colecciones de cartas **Pokémon** y **Riftbound** con su valor de mercado. Varios usuarios (la persona dueña y
+Web para guardar colecciones de cartas **Pokémon**, **Riftbound** y **Dragon Ball Super** (Masters y Fusion World) con su valor de mercado. Varios usuarios (la persona dueña y
 sus amigos); cada uno gestiona su colección, y una colección pública se ve en solo lectura con su nombre de usuario exacto.
 
 - **Web:** https://tcgtracker.es (dominio propio, archivo `CNAME`; DNS en Hostinger). Colecciones: `https://tcgtracker.es/<usuario>`,
@@ -40,6 +40,7 @@ Web **estática, sin paso de compilación**, publicada con **GitHub Pages** desd
 | `config.js` | URL de Supabase y **clave pública** (publishable). Son públicas a propósito: la seguridad está en las reglas de la base de datos. |
 | `sets.js`, `cards.js` | Catálogo Pokémon (`SETS`, `CARDS`, `PRINTED`). Lo amplía solo la tarea «Catálogo». |
 | `rb.js` | Catálogo Riftbound (`RB_SETS`, `RB_CARDS`, `RB_PRINTED`). |
+| `db.js` | Catálogo Dragon Ball Super (Masters y Fusion World, de CardTrader; ~15.000 cartas, ~230 KB comprimido). **No se carga con la página**: `loadDb()` lo descarga solo al abrir «Añadir/Editar carta» (si el juego elegido no es Pokémon ni Riftbound) y lo une a `SETS`/`CARDS`/`PRINTED`. Formato compacto: `DB_CARDS[setId] = [id, nombre, rareza (índice en DB_R), producto de Cardmarket o 0, blueprint de CardTrader]`; el número impreso es el id hasta `~`. |
 | `vendor/supabase.js` | Cliente de Supabase (copia local). |
 | `img/` | Imágenes de la propia web. |
 | `scripts/` | Python y Node de las tareas automáticas (ver más abajo). |
@@ -64,7 +65,7 @@ Web **estática, sin paso de compilación**, publicada con **GitHub Pages** desd
 - **SQL** (se ejecuta a mano en Supabase → SQL Editor; todos se pueden volver a ejecutar sin problema). Orden:
   1. `supabase/schema.sql`: tablas, reglas básicas y bucket.
   2. `supabase/privacidad.sql`: perfiles no listables y colecciones solo por nombre exacto.
-  3. `supabase/validacion.sql`: trigger que impide guardar cartas inventadas o mal formadas.
+  3. `supabase/validacion.sql`: trigger que impide guardar cartas inventadas o mal formadas (juegos `pk`, `rb` y `db`; nombre hasta 120 caracteres).
   4. `supabase/estadisticas.sql`: función `bot_estadisticas()` (solo números, solo para la clave secreta) para el bot.
   5. `supabase/aviso-registro.sql`: trigger en `auth.users` que avisa al bot cuando alguien se registra.
 - **Si cambias la estructura de la base de datos,** añade o modifica un `.sql` en `supabase/` y dile a la persona dueña que lo ejecute.
@@ -74,8 +75,8 @@ Web **estática, sin paso de compilación**, publicada con **GitHub Pages** desd
 
 | Workflow | Cuándo | Qué hace |
 |---|---|---|
-| `precios.yml` («Precios») | Cada día ~06:17 (completa) y cada hora (solo cartas nuevas) | `scripts/sync.py` + `scripts/refresh_prices.py`: precios de Cardmarket (guía oficial), TCGdex, TCGplayer (en euros con el cambio del BCE) y CardTrader. Una vez al mes hace un commit pequeño (`.ultima-actualizacion`) para que GitHub no pause las tareas programadas. |
-| `catalogo.yml` («Catálogo») | Lunes ~04:23 | `scripts/catalogo.py`: añade sets y cartas nuevos (Pokémon de TCGdex, Riftbound de dotgg). Solo añade, nunca cambia ni borra. |
+| `precios.yml` («Precios») | Cada día ~06:17 (completa) y cada hora (solo cartas nuevas) | `scripts/sync.py` + `scripts/refresh_prices.py`: precios de Cardmarket (guía oficial; Dragon Ball usa la guía 13 y la imagen de CardTrader), TCGdex, TCGplayer (en euros con el cambio del BCE) y CardTrader. Una vez al mes hace un commit pequeño (`.ultima-actualizacion`) para que GitHub no pause las tareas programadas. |
+| `catalogo.yml` («Catálogo») | Lunes ~04:23 | `scripts/catalogo.py`: añade sets y cartas nuevos (Pokémon de TCGdex, Riftbound de dotgg, Dragon Ball de CardTrader con `CARDTRADER_TOKEN`). Solo añade, nunca cambia ni borra. |
 | `auditoria.yml` («Auditoría semanal») | Lunes ~08:23 y a mano | Ver «Auditoría». |
 | `copia.yml` («Copia de seguridad») | Cada día ~03:41 y a mano | `scripts/copia.py`: copia de `profiles`, `docs`, `games`, las cuentas (sin contraseñas) y las imágenes del bucket `img`, **cifrada** con `BACKUP_PASSWORD` (el repositorio es público). Se guarda 30 días como «artifact» de la ejecución. Para abrirla: `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in copia-FECHA.tar.gz.enc \| tar xz`. Supabase gratis no hace copias propias. |
 | `bot-telegram.yml` («Configurar bot de Telegram») | Solo a mano | Conecta el bot con la función de Supabase y pone el menú de órdenes. Con «Solo comprobar» no cambia nada: muestra el estado de la conexión y hace una prueba. |
