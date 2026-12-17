@@ -11,3 +11,5 @@ Colección de cartas Pokémon y Riftbound, con su valor de mercado.
 Secretos del repositorio (Settings → Secrets and variables → Actions):
 - `SUPABASE_SECRET_KEY`: la Secret key del proyecto de Supabase (obligatoria).
 - `CARDTRADER_TOKEN`: la clave de la API de CardTrader (opcional, para el precio en tu idioma).
+
+**© 2026 tcgtracker.es. Todos los derechos reservados.** El código es visible solo para publicar la web; no se puede copiar ni reutilizar (ver `LICENSE`).

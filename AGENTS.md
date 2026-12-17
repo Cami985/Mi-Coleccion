@@ -147,6 +147,8 @@ También avisa de cada registro nuevo (con el email enmascarado, por ejemplo `c*
 ## Seguridad: estado y pendiente
 
 - **Decidido:** sin comprobación anti-bots (CAPTCHA) en los formularios; la persona dueña no la quiere. No la añadas sin preguntar.
+- **Decidido:** nada de archivos falsos ni trampas en el repositorio para despistar a quien lo copie: confundirían a los agentes
+  que lo mantienen. La protección es `LICENSE` (todos los derechos reservados) y, más adelante, el repositorio privado (`PENDIENTE.md`).
 
 - **Hecho:** HTTPS vigilado por la auditoría; ninguna clave secreta en el repositorio ni en su historial; copia de seguridad diaria
   cifrada; Dependabot y aviso de versión de supabase-js; los errores de la web solo muestran mensajes amables (el detalle va a la
