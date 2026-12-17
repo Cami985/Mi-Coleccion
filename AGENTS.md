@@ -37,7 +37,8 @@ Web **estática, sin paso de compilación**, publicada con **GitHub Pages** desd
 | `index.html` | Toda la web: HTML, CSS y JS en un solo archivo (colección, filtros, buscador, alta/edición de cartas, perfil, cuenta). |
 | `entrar.html` | Página de inicio de sesión y registro (email y contraseña). |
 | `404.html` | GitHub Pages no tiene la página `/<usuario>`: este 404 redirige a `/?u=<usuario>` y la web vuelve a mostrar `/<usuario>`. Funciona en el dominio propio (`/`) y en github.io (`/tcg/`). |
-| `config.js` | URL de Supabase y **clave pública** (publishable). Son públicas a propósito: la seguridad está en las reglas de la base de datos. |
+| `config.js` | URL de Supabase, **clave pública** (publishable) y `captcha` (clave de sitio de Cloudflare Turnstile; vacía = sin comprobación anti-bots). Son públicas a propósito: la seguridad está en las reglas de la base de datos. |
+| `captcha.js` | Comprobación anti-bots (Cloudflare Turnstile) en los formularios de entrar y registrarse. Apagada mientras `config.js` no tenga `captcha`. |
 | `sets.js`, `cards.js` | Catálogo Pokémon (`SETS`, `CARDS`, `PRINTED`). Lo amplía solo la tarea «Catálogo». |
 | `rb.js` | Catálogo Riftbound (`RB_SETS`, `RB_CARDS`, `RB_PRINTED`). |
 | `vendor/supabase.js` | Cliente de Supabase (copia local). |
@@ -66,8 +67,7 @@ Web **estática, sin paso de compilación**, publicada con **GitHub Pages** desd
   2. `supabase/privacidad.sql`: perfiles no listables y colecciones solo por nombre exacto.
   3. `supabase/validacion.sql`: trigger que impide guardar cartas inventadas o mal formadas.
   4. `supabase/estadisticas.sql`: función `bot_estadisticas()` (solo números, solo para la clave secreta) para el bot.
-  5. `supabase/aviso-registro.sql` (en la pull request #10, aún sin fusionar): trigger en `auth.users` que avisa al bot
-     cuando alguien se registra.
+  5. `supabase/aviso-registro.sql`: trigger en `auth.users` que avisa al bot cuando alguien se registra.
 - **Si cambias la estructura de la base de datos,** añade o modifica un `.sql` en `supabase/` y dile a la persona dueña que lo ejecute.
   No puedes ejecutar SQL desde fuera: no hay clave de administración de la cuenta de Supabase.
 
@@ -78,6 +78,7 @@ Web **estática, sin paso de compilación**, publicada con **GitHub Pages** desd
 | `precios.yml` («Precios») | Cada día ~06:17 (completa) y cada hora (solo cartas nuevas) | `scripts/sync.py` + `scripts/refresh_prices.py`: precios de Cardmarket (guía oficial), TCGdex, TCGplayer (en euros con el cambio del BCE) y CardTrader. Una vez al mes hace un commit pequeño (`.ultima-actualizacion`) para que GitHub no pause las tareas programadas. |
 | `catalogo.yml` («Catálogo») | Lunes ~04:23 | `scripts/catalogo.py`: añade sets y cartas nuevos (Pokémon de TCGdex, Riftbound de dotgg). Solo añade, nunca cambia ni borra. |
 | `auditoria.yml` («Auditoría semanal») | Lunes ~08:23 y a mano | Ver «Auditoría». |
+| `copia.yml` («Copia de seguridad») | Cada día ~03:41 y a mano | `scripts/copia.py`: copia de `profiles`, `docs`, `games`, las cuentas (sin contraseñas) y las imágenes del bucket `img`, **cifrada** con `BACKUP_PASSWORD` (el repositorio es público). Se guarda 30 días como «artifact» de la ejecución. Para abrirla: `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in copia-FECHA.tar.gz.enc \| tar xz`. Supabase gratis no hace copias propias. |
 | `bot-telegram.yml` («Configurar bot de Telegram») | Solo a mano | Conecta el bot con la función de Supabase y pone el menú de órdenes. Con «Solo comprobar» no cambia nada: muestra el estado de la conexión y hace una prueba. |
 
 **Secretos del repositorio** (Settings → Secrets and variables → Actions). Solo se listan los nombres:
@@ -85,19 +86,28 @@ Web **estática, sin paso de compilación**, publicada con **GitHub Pages** desd
 - `CARDTRADER_TOKEN`: API de CardTrader (opcional).
 - `TELEGRAM_TOKEN`: token del bot (de @BotFather). Debe ser **una sola línea**, sin texto extra.
 - `TELEGRAM_CHAT_ID`: chat de la persona dueña, al que el bot escribe.
+- `BACKUP_PASSWORD`: contraseña con la que se cifran las copias de seguridad. Sin ella la copia falla (y la auditoría avisa).
+
+`.github/dependabot.yml` abre cada mes una pull request si hay versiones nuevas de las acciones de los workflows.
 
 ## Auditoría semanal (`scripts/auditoria.mjs`)
 
 Sin IA. Se ejecuta con Node y Playwright en GitHub Actions contra la web publicada (`https://tcgtracker.es/`):
 1. Sintaxis de los JS (`node --check`) y de los Python (`py_compile`).
-2. Coherencia del catálogo: sets repetidos o mal formados, cartas de sets que no existen. Aviso conocido y normal:
-   4 sets sin lista de cartas (`rc`, `sp`, `wp`, `jumbo`).
+2. Coherencia del catálogo: sets repetidos o mal formados, cartas de sets que no existen y sets sin cartas.
 3. Navegador: portada (ordenador y móvil), `entrar.html` y la colección `carles` (cambiable con la variable `USUARIO`).
    Busca errores de JS, peticiones fallidas, imágenes rotas y scroll horizontal. El 404 inicial de `/<usuario>` es esperado.
-4. Ejecuciones de «Precios» y del despliegue de Pages de los últimos 7 días.
+4. Ejecuciones de los últimos 7 días de «Precios», del despliegue de Pages, de «Catálogo» y de «Copia de seguridad».
+   Un fallo cuenta como error solo si la última ejecución también falló.
 5. 🔒 Seguridad como visitante anónimo, solo con la clave pública: no se leen emails, no se listan perfiles, `profile_by_slug`
    no acepta comodines, sin nombre no se leen cartas, sin sesión no se escribe ni se sube nada, `bot_estadisticas` no es
-   accesible, la web no contiene claves secretas y la confirmación por email sigue activa.
+   accesible, la web no contiene claves secretas y la confirmación por email sigue activa. Además: `http://` redirige a
+   `https://` y ninguna página carga nada por `http://`, y no hay claves secretas en ningún archivo del repositorio.
+6. Versión de `vendor/supabase.js` frente a la última publicada (aviso si hay una nueva).
+
+**Arreglos desde Telegram (sin IA):** si encuentra un fallo con solución conocida, el informe lleva botones que el bot
+ejecuta: reintentar «Precios», lanzar «Catálogo», repetir una publicación fallida de Pages o lanzar «Copia de seguridad».
+Lo que no tenga arreglo conocido, la persona dueña lo pasa a un agente.
 
 **Resultado:** el informe (`auditoria.md`) se publica como comentario en el issue fijo «Informes de auditoría»
 (etiqueta `informe-auditoria`, ahora el #5; GitHub lo manda por email) y por Telegram. Si hay errores, la ejecución sale en rojo.
@@ -110,8 +120,10 @@ No revisa la web de juegos ni la tabla `games`.
 Edge Function de Supabase (Deno), sin IA. Órdenes: `/auditoria` (lanza el workflow de auditoría), `/estado` (último informe),
 `/usuarios` (cuentas y actividad, separando cartas y juegos), `/almacenamiento` (base de datos por web, imágenes y tamaño de los
 repositorios `tcg` y `juegos`) y `/ayuda`. Cada lunes llega solo el informe de la auditoría.
-Con la pull request #10 también avisa de cada registro nuevo (con el email enmascarado, por ejemplo `c***@g***.com`).
+También avisa de cada registro nuevo (con el email enmascarado, por ejemplo `c***@g***.com`).
 
+- **Botones:** `callback_data` = `fix:precios`, `fix:catalogo`, `fix:copia` o `fix:publicar:<id de la ejecución>`; cualquier otra
+  forma se rechaza. El webhook debe incluir `callback_query` en `allowed_updates` (lo pone «Configurar bot de Telegram»).
 - **Seguridad:** solo responde al chat `TELEGRAM_CHAT_ID`, y solo acepta llamadas de Telegram con la cabecera
   `X-Telegram-Bot-Api-Secret-Token` igual al **sha256 (hex) del token del bot**. El workflow la configura con `setWebhook`.
   «Verify JWT» está **desactivado** en esta función: Telegram no manda JWT.
@@ -126,15 +138,26 @@ Con la pull request #10 también avisa de cada registro nuevo (con el email enma
 
 ## Cómo comprobar que todo va bien
 
-- Lanzar la auditoría: Actions → «Auditoría semanal» → Run workflow, o `/auditoria` en el bot. Debe salir en verde
-  («Todo funciona, con avisos» por los 4 sets sin cartas).
+- Lanzar la auditoría: Actions → «Auditoría semanal» → Run workflow, o `/auditoria` en el bot. Debe salir «✅ Todo correcto».
 - Probar cambios de la auditoría sin publicar el informe: lanzarla desde tu rama (`ref` = la rama).
+
+## Seguridad: estado y pendiente
+
+- **Hecho:** HTTPS vigilado por la auditoría; ninguna clave secreta en el repositorio ni en su historial; copia de seguridad diaria
+  cifrada; Dependabot y aviso de versión de supabase-js; los errores de la web solo muestran mensajes amables (el detalle va a la
+  consola del navegador); las contraseñas nuevas piden al menos 8 caracteres en la web.
+- **Pendiente de la persona dueña (en paneles, no se puede desde el código):**
+  - GitHub → Settings → Pages → **Enforce HTTPS** (la auditoría avisa si falta).
+  - Secreto `BACKUP_PASSWORD` en GitHub (y guardar esa contraseña en un gestor de contraseñas: sin ella las copias no se abren).
+  - Supabase → Authentication → **Rate Limits** (límite de intentos) y contraseña mínima de 8 caracteres en Authentication → Providers → Email.
+  - **Anti-bots (Turnstile):** crear el widget en Cloudflare, poner la clave de sitio en `config.js` (`captcha`) y la secreta en
+    Supabase → Authentication → Attack Protection. **Ojo:** la web de juegos comparte las cuentas; si se activa en Supabase sin
+    preparar también esa web, allí no se podrá entrar.
+  - Borrar las ramas ya fusionadas en GitHub → Branches, y activar Settings → General → «Automatically delete head branches».
 
 ## Pendiente
 
-- **Pull request #10** (aviso de registros por Telegram): fusionar, ejecutar `supabase/aviso-registro.sql` y volver a publicar la función.
-- **Dominio tcgtracker.es:** cuando funcione, actualizar las URL de Supabase (ver arriba) y marcar «Enforce HTTPS» en Settings → Pages.
-  Mientras no funcione, la web no se puede abrir (github.io ya redirige al dominio) y la auditoría saldrá con errores.
 - **Token `GITHUB_TOKEN` del bot:** se pegó una vez en un chat; conviene regenerarlo y actualizarlo en Supabase.
+- **Supabase → URL Configuration:** si no está hecho, poner Site URL `https://tcgtracker.es/` y añadir `https://tcgtracker.es/**`.
 - **Ideas aprobadas:** ver `PENDIENTE.md` (avisos por email de subidas de precio con Brevo; pasar el código a privado con Cloudflare Pages).
 - **Posible ampliación:** que la auditoría y las comprobaciones de seguridad cubran también la web de juegos (tabla `games`).

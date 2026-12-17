@@ -5,7 +5,7 @@
 //   /almacenamiento → cuánto ocupan la base de datos, las imágenes y los repositorios de GitHub
 //   /ayuda     → lista de órdenes
 // Si la auditoría encuentra un fallo con arreglo conocido, el informe trae botones (también en /estado):
-//   🔄 Reintentar precios · 📚 Actualizar catálogo · 🔄 Volver a publicar la web
+//   🔄 Reintentar precios · 📚 Actualizar catálogo · 🔄 Volver a publicar la web · 💾 Hacer una copia ahora
 // Al pulsarlos, el bot lanza el arreglo en GitHub Actions (mismo GITHUB_TOKEN que /auditoria).
 // Además avisa cuando alguien se registra (lo llama la base de datos: supabase/aviso-registro.sql).
 //
@@ -157,6 +157,9 @@ async function arreglar(id: string): Promise<string> {
   } else if (id === "catalogo") {
     r = await lanzar("catalogo.yml");
     hecho = "📚 Actualizando el catálogo (tarda unos minutos).";
+  } else if (id === "copia") {
+    r = await lanzar("copia.yml");
+    hecho = "💾 Haciendo una copia de seguridad (tarda un par de minutos).";
   } else if (/^publicar:\d{1,20}$/.test(id)) {
     r = await github(`/actions/runs/${id.split(":")[1]}/rerun-failed-jobs`, { method: "POST" });
     hecho = "🔄 Volviendo a publicar la web (tarda uno o dos minutos).";

@@ -9,6 +9,7 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 
 const BASE = (process.argv[2] || "https://tcgtracker.es/").replace(/\/?$/, "/").toLowerCase();
 const errores = [], avisos = [], ok = [];
+const inseguras = new Set();   // http:// requests made by the pages (should be none: everything over HTTPS)
 // Fixes with a known solution, offered as buttons in Telegram (the bot runs them: see telegram-bot).
 // id is what the button sends back; only these forms are accepted: precios, catalogo, publicar:<run id>.
 const acciones = [];
@@ -64,6 +65,7 @@ async function revisar(ruta, { movil = false, esperaUrl } = {}) {
   page.on("pageerror", e => fallos.push(e.message));
   page.on("console", m => { if (m.type() === "error") fallos.push(m.text()); });
   page.on("requestfailed", r => fallidas.push(`${r.url()} (${r.failure()?.errorText})`));
+  page.on("request", r => { if (r.url().startsWith("http://")) inseguras.add(r.url()); });
   page.on("response", r => { if (r.status() >= 400 && !r.url().endsWith("favicon.ico")) fallidas.push(`${r.url()} (HTTP ${r.status()})`); });
   const nombre = `\`${ruta || "/"}\`${movil ? " (móvil)" : ""}`;
   try {
@@ -117,12 +119,13 @@ if (process.env.GITHUB_REPOSITORY) {
       "Precios": r => accion("precios", "🔄 Reintentar precios"),
       "Catálogo": r => accion("catalogo", "📚 Actualizar catálogo"),
       "pages build and deployment": r => accion(`publicar:${r.id}`, "🔄 Volver a publicar la web"),
+      "Copia de seguridad": r => accion("copia", "💾 Hacer una copia ahora"),
     };
-    for (const nombre of ["Precios", "pages build and deployment", "Catálogo"]) {
+    for (const nombre of ["Precios", "pages build and deployment", "Catálogo", "Copia de seguridad"]) {
       const suyas = runs.filter(r => r.name === nombre && r.status === "completed" && r.conclusion !== "cancelled");
       const malas = suyas.filter(r => r.conclusion === "failure");
       if (!suyas.length) {
-        if (nombre === "Precios") { avisos.push(`«${nombre}» no se ha ejecutado en los últimos 7 días.`); arreglo[nombre](); }
+        if (nombre === "Precios" || nombre === "Copia de seguridad") { avisos.push(`«${nombre}» no se ha ejecutado en los últimos 7 días.`); arreglo[nombre](); }
         else if (nombre === "Catálogo") avisos.push(`«${nombre}» no se ha ejecutado en los últimos 7 días.`);
       } else if (suyas[0].conclusion === "failure") {
         errores.push(`«${nombre}» falló en su última ejecución (${malas.length} de ${suyas.length} fallos esta semana): ${suyas[0].html_url}`);
@@ -213,7 +216,32 @@ if (process.env.GITHUB_ACTIONS) {
     const ajustes = await (await fetch(`${SB}/auth/v1/settings`, { headers: { apikey: KEY } })).json();
     if (ajustes.mailer_autoconfirm) avisos.push(seg("La confirmación por email está desactivada: alguien podría registrarse con el email de otra persona."));
 
-    if (errores.length === antes) ok.push(seg("Seguridad: no se pueden leer emails ni listar perfiles, las colecciones solo se ven por su nombre exacto, sin sesión no se puede escribir nada y la web no expone claves secretas."));
+    // HTTPS on every page: the http:// address must send to https://, and no page may load anything over http://.
+    const host = new URL(BASE).host;
+    const plano = await fetch(`http://${host}/`, { redirect: "manual" }).catch(() => null);
+    const destino = plano?.headers.get("location") || "";
+    if (!plano) avisos.push(seg(`No se pudo comprobar la dirección http://${host}/`));
+    else if (!(plano.status >= 300 && plano.status < 400 && destino.startsWith("https://")))
+      errores.push(seg(`http://${host}/ no redirige a https:// (responde ${plano.status}${destino ? ` hacia ${destino}` : ""}). Marca «Enforce HTTPS» en GitHub → Settings → Pages.`));
+    if (inseguras.size) errores.push(seg(`La web carga cosas sin cifrar (http://): ${[...inseguras].slice(0, 3).join(", ")}`));
+
+    // No secret keys anywhere in the repository (code, scripts, SQL, history of the checkout).
+    try {
+      const hallado = execFileSync("git", ["grep", "-nIE",
+        String.raw`github_pat_[A-Za-z0-9_]{20,}|ghp_[A-Za-z0-9]{30,}|sb_secret_[A-Za-z0-9_-]{10,}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}|"role"\s*:\s*"service_role"`,
+        "--", ".", ":!vendor"], { encoding: "utf8" });
+      errores.push(seg(`Hay una clave secreta en el repositorio (cámbiala ya y quítala del código): ${hallado.split("\n")[0].split(":").slice(0, 2).join(":")}`));
+    } catch (e) { if (e.status !== 1) throw e; }   // git grep: 1 = nothing found
+
+    if (errores.length === antes) ok.push(seg("Seguridad: no se pueden leer emails ni listar perfiles, las colecciones solo se ven por su nombre exacto, sin sesión no se puede escribir nada, todo va por HTTPS y no hay claves secretas en la web ni en el repositorio."));
+
+    // Everything up to date: the copy of supabase-js in vendor/ against the latest published version.
+    try {
+      const local = (fs.readFileSync("vendor/supabase.js", "utf8").match(/supabase-js\/(\d+\.\d+\.\d+)/) || [])[1];
+      const ultima = (await (await fetch("https://registry.npmjs.org/@supabase/supabase-js/latest")).json()).version;
+      if (local && ultima && local !== ultima) avisos.push(`Hay una versión nueva de la librería de Supabase (${ultima}; la web usa ${local}). Pide que se actualice vendor/supabase.js.`);
+      else if (local) ok.push(`La librería de Supabase está al día (${local}).`);
+    } catch { avisos.push("No se pudo comprobar la versión de la librería de Supabase."); }
   } catch (e) { avisos.push(seg(`No se pudieron hacer las comprobaciones de seguridad: ${e.message.split("\n")[0]}`)); }
 }
 

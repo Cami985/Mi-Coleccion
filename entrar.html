@@ -42,32 +42,46 @@ button:disabled{opacity:.6;cursor:default}
     <h2 id="t">Entrar</h2>
     <label>Email<input id="email" type="email" autocomplete="email" required></label>
     <label>Contraseña<input id="pass" type="password" autocomplete="current-password" minlength="6" required></label>
+    <div id="cap"></div>
     <p id="msg" role="status"></p>
     <div class="row"><button type="button" class="lnk" id="mode">Crear cuenta nueva</button><button class="pri" id="go">Entrar</button></div>
   </form>
   <p class="foot"><a href="./">Volver al inicio</a> · buscar la colección de alguien</p>
 </main>
-<script src="vendor/supabase.js"></script><script src="config.js"></script>
+<script src="vendor/supabase.js"></script><script src="config.js"></script><script src="captcha.js"></script>
 <script>
 const CFG=window.MC_CONFIG||{},$=id=>document.getElementById(id);
 const sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,detectSessionInUrl:true}});
 const home=new URL('./',location.href).href;
 let signup=false;
 const msg=(t,c)=>{$('msg').textContent=t;$('msg').className=c||''};
-const setMode=v=>{signup=v;$('t').textContent=v?'Crear cuenta':'Entrar';$('go').textContent=v?'Crear cuenta':'Entrar';$('mode').textContent=v?'Ya tengo cuenta':'Crear cuenta nueva';$('pass').autocomplete=v?'new-password':'current-password';msg('')};
+const setMode=v=>{signup=v;$('t').textContent=v?'Crear cuenta':'Entrar';$('go').textContent=v?'Crear cuenta':'Entrar';$('mode').textContent=v?'Ya tengo cuenta':'Crear cuenta nueva';$('pass').autocomplete=v?'new-password':'current-password';$('pass').minLength=v?8:6;msg('')};
+TCGCaptcha.mostrar($('cap'));
 if(location.hash.includes('registro'))setMode(true);
 $('mode').onclick=()=>setMode(!signup);
 // Already signed in: go straight to your own collection.
 sb.auth.getSession().then(({data:{session}})=>{if(session)location.replace(home)});
 $('f').addEventListener('submit',async e=>{e.preventDefault();
-  const email=$('email').value.trim(),password=$('pass').value;$('go').disabled=true;msg(signup?'Creando la cuenta…':'Entrando…');
+  const email=$('email').value.trim(),password=$('pass').value,captchaToken=TCGCaptcha.token();
+  if(TCGCaptcha.activo&&!captchaToken){msg('Completa primero la comprobación anti-bots.','bad');return}
+  $('go').disabled=true;msg(signup?'Creando la cuenta…':'Entrando…');
   try{
-    if(signup){const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:home}});if(error)throw error;
+    if(signup){const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:home,captchaToken}});if(error)throw error;
       if(!data.session){msg('Te hemos enviado un email: pulsa el enlace para confirmar la cuenta.','ok');return}}
-    else{const {error}=await sb.auth.signInWithPassword({email,password});if(error)throw error}
+    else{const {error}=await sb.auth.signInWithPassword({email,password,options:{captchaToken}});if(error)throw error}
     location.replace(home)}
-  catch(err){msg(/rate limit/i.test(err.message)?'Ahora mismo no se pueden enviar más emails de confirmación. Prueba de nuevo dentro de una hora.':/Invalid login/i.test(err.message)?'Email o contraseña incorrectos.':/confirm/i.test(err.message)?'Confirma primero tu email con el enlace que te enviamos.':/already/i.test(err.message)?'Ya existe una cuenta con ese email: entra con ella.':'No se pudo: '+err.message,'bad')}
-  finally{$('go').disabled=false}});
+  catch(err){msg(authError(err),'bad')}
+  finally{$('go').disabled=false;TCGCaptcha.reiniciar()}});
+// Friendly messages only: the details stay in the browser console, never on screen.
+function authError(err){const m=String(err&&err.message||'');console.error(err);
+  return /email rate limit/i.test(m)?'Ahora mismo no se pueden enviar más emails de confirmación. Prueba de nuevo dentro de una hora.':
+    /rate limit|too many/i.test(m)?'Demasiados intentos. Espera unos minutos y vuelve a probar.':
+    /captcha/i.test(m)?'Falla la comprobación anti-bots: recarga la página y vuelve a intentarlo.':
+    /Invalid login/i.test(m)?'Email o contraseña incorrectos.':
+    /confirm/i.test(m)?'Confirma primero tu email con el enlace que te enviamos.':
+    /already/i.test(m)?'Ya existe una cuenta con ese email: entra con ella.':
+    /password/i.test(m)?'La contraseña no es válida: usa al menos 8 caracteres, mezclando letras y números.':
+    'No se pudo. Inténtalo de nuevo en unos minutos.'}
 </script>
 </body>
 </html>

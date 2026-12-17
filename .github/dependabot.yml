@@ -1,0 +1,10 @@
+# Avisa con una pull request cuando sale una versión nueva de las acciones que usan las tareas
+# automáticas (checkout, setup-node, setup-python, upload-artifact...). Solo hay que revisarla y fusionarla.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "Actualizar"
