@@ -530,6 +530,19 @@ def db_price(c, now, old, imgdir, imgs, token=None):
     row = next((r for r in rows if pid and r[3] == pid), None) or next((r for r in rows if r[0].split("~")[0] == num), None)
     if not pid and row and row[3]:
         pid = row[3]
+    aprox = False
+    if not pid:
+        # CardTrader does not link some cards (promos, pre-release stamps, new sets) to Cardmarket. Look for the card in
+        # Cardmarket's catalogue: Fusion World names carry the code, "Goku Black (FB11-052) [Fusion World]"; Masters ones
+        # are just the name. Only a single match is used (several possible products: no guess). Cardmarket often lists
+        # just the normal print, so it is marked as approximate.
+        code = re.sub(r"[a-z]+$", "", num.split("~")[0], flags=re.I) if re.search(r"\d", num) else ""
+        name = str(c.get("name") or "").strip().lower()
+        cands = [x for x in P.values() if code and "(%s)" % code.lower() in x["name"].lower()] if code else []
+        if not cands and name:
+            cands = [x for x in P.values() if x["name"].strip().lower() == name]
+        if len(cands) == 1:
+            pid, aprox = cands[0]["idProduct"], True
     bp = row[4] if row else None
     o = old.get(c["id"]) or {}
     tid = "ctdb%s" % bp if bp else None
@@ -550,6 +563,7 @@ def db_price(c, now, old, imgdir, imgs, token=None):
                 pass
     ct = ct_price(token, bp, c) if bp else None
     base = {"game": "db", "pid": pid, "cmName": (P.get(pid) or {}).get("name") if pid else None, "rev": False,
+            **({"cmAprox": True} if aprox else {}),
             "upd": created, "bp": bp, "ct": ct, "at": now, **pic}
     g = (G.get(pid) if pid else None) or {}
     val = lambda k: g.get(k) if (g.get(k) or 0) > 0 else None
@@ -560,6 +574,11 @@ def db_price(c, now, old, imgdir, imgs, token=None):
     if doc["trend"] or doc["avg30"] or doc["avg"] or doc["avg7"]:
         if not doc["trend"]:
             doc["trend"] = doc["avg7"] or doc["avg30"] or doc["avg"]
+        if aprox and ct and ct.get("low"):
+            # Cardmarket only has the normal print: the card's value is this exact version on CardTrader; the
+            # Cardmarket figures stay in the document for the shops menu ("normal print").
+            return {**doc, "ok": False, "key": "ct",
+                    "why": "Cardmarket solo tiene la versión normal: copia más barata de esta versión en CardTrader"}
         return doc
     if ct and ct.get("low"):
         return {**base, "ok": False, "key": "ct", "low": doc["low"],

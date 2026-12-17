@@ -236,7 +236,7 @@ dialog button:not(.pri):not(.lnk){background:rgb(255 255 255/.08);border-color:r
 body:has(#toast.on) #toTop{transform:translateY(-76px)}
 /* Todo: the poster split between both games, a hairline seam */
 .art2{display:none}
-:root[data-game=all] .art2{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;clip-path:polygon(62% 0,100% 0,100% 100%,30% 100%)}
+
 :root[data-game=all] .art::after{content:"";position:absolute;inset:0;background:linear-gradient(-66deg,transparent calc(50% - .5px),rgb(255 255 255/.7) calc(50% - .5px),rgb(255 255 255/.7) calc(50% + .5px),transparent calc(50% + .5px));pointer-events:none;transform:translateX(-4%)}
 @media(prefers-reduced-motion:reduce){.tag::before{animation:none}.art img,.fan .fc img,.tile .pic img,.th,.tile .pic{transition:none}.tile .pic:hover,.tile .pic:hover img{transform:none}}
 
@@ -413,6 +413,10 @@ button.themeBtn,.acct button.themeBtn{position:relative;width:60px;min-height:0;
 .gamesel button{white-space:nowrap;flex:none}
 @media(max-width:480px){.gamesel button{padding:0 11px;font-size:14.5px}#acctWho{display:none}}
 @media(max-width:360px){.gamesel button{padding:0 8px;font-size:13.5px}}
+/* The cards area stays above the bottom band, so its menus (shops, filters) are never hidden under it */
+main.band{z-index:2}
+:root[data-game=all] .art::after{content:none}
+:root[data-game=all] .art img{object-position:50% 50%}
 /* Read-only for anyone but the owner: editing controls and the update notes are hidden (writes are owner-only anyway). */
 .ro :is(#addBtn,#camBtn,.lnk.add,.lnk.del,.lnk[data-e],.updb,#delta,.pulse,.chg){display:none!important}
 /* Account: a quiet pill top-right of the header */
@@ -447,7 +451,7 @@ button.themeBtn,.acct button.themeBtn{position:relative;width:60px;min-height:0;
     </div>
   </div>
   <div class="stage">
-    <figure class="art"><img id="heroArt" src="img/hero-arte.jpg" alt="Ilustración de Charizard, Psyduck, Ivysaur y otros Pokémon en plena batalla"><img class="art2" src="img/rb-arte.svg" alt="" loading="lazy"></figure>
+    <figure class="art"><img id="heroArt" src="img/hero-todo.jpg" alt="Ilustración que une Pokémon, el cristal de Riftbound y una esfera de Dragon Ball"></figure>
     <div class="fan" id="fan" aria-label="Tus tres cartas más valiosas"></div>
   </div>
 </div></header>
@@ -753,7 +757,7 @@ const GAME=()=>GAMES[ls.game]?ls.game:'all';
 const inGame=c=>GAME()==='all'||gameOf(c)===GAME();
 const setGame=g=>{ls.game=GAMES[g]?g:'all';const G=GAME(),ha=$('heroArt');document.documentElement.dataset.game=G;const tg=$('rbtag');
   if(tg)tg.innerHTML=G==='rb'?'Riftbound · League of Legends':G==='db'?'Dragon Ball Super Card Game':G==='all'?'<b>Pokémon</b> × <i>Riftbound</i> × <b>Dragon Ball</b>':'Pokémon TCG';
-  if(ha){const src=G==='rb'?'img/rb-arte.svg':G==='db'?'img/db-arte.svg':'img/hero-arte.jpg';if(ha.getAttribute('src')!==src){ha.src=src;ha.alt=G==='rb'?'Cristal hextech dentro de anillos de runas doradas sobre el cielo nocturno de Runeterra':G==='db'?'Esfera naranja con estrellas rojas sobre un cielo azul nocturno':'Ilustración de Charizard, Psyduck, Ivysaur y otros Pokémon en plena batalla'}}
+  if(ha){const src=G==='rb'?'img/rb-arte.svg':G==='db'?'img/db-arte.svg':G==='all'?'img/hero-todo.jpg':'img/hero-arte.jpg';if(ha.getAttribute('src')!==src){ha.src=src;ha.alt=G==='all'?'Ilustración que une Pokémon, el cristal de Riftbound y una esfera de Dragon Ball':G==='rb'?'Cristal hextech dentro de anillos de runas doradas sobre el cielo nocturno de Runeterra':G==='db'?'Esfera naranja con estrellas rojas sobre un cielo azul nocturno':'Ilustración de Charizard, Psyduck, Ivysaur y otros Pokémon en plena batalla'}}
   document.title=G==='all'?'TCG':'TCG · '+GAMES[G];document.querySelectorAll('#gameSeg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.g===G)));if(G!=='pk'&&G!=='rb'&&$('dlg')&&$('dlg').open)loadDb()};
 const FLAGS={
 'Español':'<rect width="30" height="20" fill="#c60b1e"/><rect y="5" width="30" height="10" fill="#ffc400"/>',
@@ -819,7 +823,7 @@ function render(){
   if(!L.length){w.innerHTML='<div class="state">Ninguna carta coincide con “'+esc(q)+'”.</div>';return}
   const linkOf=(c,p)=>{const pid=/^\d+$/.test(String(c.cmId??''))?c.cmId:(p&&/^\d+$/.test(String(p.pid??''))?p.pid:null);const gm={pk:'Pokemon',rb:'Riftbound',db:'DragonBallSuper'}[gameOf(c)];return pid?'https://www.cardmarket.com/es/'+gm+'/Products?idProduct='+pid:'https://www.cardmarket.com/es/'+gm+'/Products/Search?searchString='+encodeURIComponent(c.name)};
   const shops=(c,p)=>{const L=[],no=[];const lang=LNAME[c.lang]||'en '+String(c.lang).toLowerCase();
-    L.push(['Cardmarket',linkOf(c,p),p&&p.avg7>0?fmt(p.avg7):p&&p.trend>0?fmt(p.trend):'',p&&p.avg7>0?'Media de los últimos 7 días':'Precio tendencia']);
+    L.push(['Cardmarket',linkOf(c,p),p&&p.avg7>0?fmt(p.avg7):p&&p.trend>0?fmt(p.trend):'',(p&&p.avg7>0?'Media de los últimos 7 días':'Precio tendencia')+(p&&p.cmAprox?' · versión normal':'')]);
     // CardTrader: offers from (cheapest) in the card's language and exactly its condition (once the automatic task has
     // looked it up for this condition; until then, the previous figure: its condition or better).
     const ct=p&&p.ct,exOk=ct&&'lowEx' in ct&&ct.cond===c.cond,ctv=exOk?(ct.lowEx>0?ct.lowEx:null):ctLow(p),cl=lang+(exOk?', '+(c.cond||'NM'):'');
