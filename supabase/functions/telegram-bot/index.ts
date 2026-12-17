@@ -4,6 +4,9 @@
 //   /usuarios  → cuántos usuarios tiene la web y cuántos han entrado últimamente
 //   /almacenamiento → cuánto ocupan la base de datos, las imágenes y los repositorios de GitHub
 //   /ayuda     → lista de órdenes
+// Si la auditoría encuentra un fallo con arreglo conocido, el informe trae botones (también en /estado):
+//   🔄 Reintentar precios · 📚 Actualizar catálogo · 🔄 Volver a publicar la web · 💾 Hacer una copia ahora
+// Al pulsarlos, el bot lanza el arreglo en GitHub Actions (mismo GITHUB_TOKEN que /auditoria).
 // Además avisa cuando alguien se registra (lo llama la base de datos: supabase/aviso-registro.sql).
 //
 // Secretos de la función (Supabase → Edge Functions → Secrets):
@@ -112,11 +115,21 @@ async function claveWebhook(): Promise<string> {
   return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function responder(texto: string) {
-  await fetch(`https://api.telegram.org/bot${TOKEN}/sendMessage`, {
+type Respuesta = string | { texto: string; botones?: { id: string; texto: string }[] };
+
+async function telegram(metodo: string, datos: Record<string, unknown>) {
+  await fetch(`https://api.telegram.org/bot${TOKEN}/${metodo}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chat_id: CHAT, text: texto.slice(0, 4000), disable_web_page_preview: true }),
+    body: JSON.stringify(datos),
+  });
+}
+
+async function responder(r: Respuesta) {
+  const { texto, botones = [] } = typeof r === "string" ? { texto: r } : r;
+  await telegram("sendMessage", {
+    chat_id: CHAT, text: texto.slice(0, 4000), disable_web_page_preview: true,
+    ...(botones.length ? { reply_markup: { inline_keyboard: botones.map((b) => [{ text: b.texto, callback_data: `fix:${b.id}` }]) } } : {}),
   });
 }
 
@@ -132,6 +145,31 @@ function github(ruta: string, init: RequestInit = {}) {
   });
 }
 
+// Arreglos con solución conocida (los botones de la auditoría). Solo se aceptan estas formas exactas.
+async function arreglar(id: string): Promise<string> {
+  if (!GH) return "Falta el secreto GITHUB_TOKEN en Supabase: no puedo lanzar el arreglo.";
+  const lanzar = (archivo: string, inputs?: Record<string, string>) =>
+    github(`/actions/workflows/${archivo}/dispatches`, { method: "POST", body: JSON.stringify({ ref: "main", ...(inputs ? { inputs } : {}) }) });
+  let r: Response, hecho: string;
+  if (id === "precios") {
+    r = await lanzar("precios.yml", { mode: "full" });
+    hecho = "🔄 Reintentando la actualización de precios (tarda unos minutos).";
+  } else if (id === "catalogo") {
+    r = await lanzar("catalogo.yml");
+    hecho = "📚 Actualizando el catálogo (tarda unos minutos).";
+  } else if (id === "copia") {
+    r = await lanzar("copia.yml");
+    hecho = "💾 Haciendo una copia de seguridad (tarda un par de minutos).";
+  } else if (/^publicar:\d{1,20}$/.test(id)) {
+    r = await github(`/actions/runs/${id.split(":")[1]}/rerun-failed-jobs`, { method: "POST" });
+    hecho = "🔄 Volviendo a publicar la web (tarda uno o dos minutos).";
+  } else {
+    return "No conozco ese arreglo.";
+  }
+  if (r.status === 201 || r.status === 204) return `${hecho}\nCuando termine, escribe /auditoria para comprobar que ya está bien.`;
+  return `No se pudo lanzar el arreglo (GitHub respondió ${r.status}). Revisa que GITHUB_TOKEN tenga permiso «Actions: read and write» en el repositorio tcg.`;
+}
+
 async function lanzarAuditoria(): Promise<string> {
   if (!GH) return "Falta el secreto GITHUB_TOKEN en Supabase: no puedo lanzar la auditoría.";
   const r = await github(`/actions/workflows/${WORKFLOW}/dispatches`, {
@@ -142,7 +180,7 @@ async function lanzarAuditoria(): Promise<string> {
   return `No se pudo lanzar la auditoría (GitHub respondió ${r.status}). Revisa que GITHUB_TOKEN tenga permiso «Actions: read and write» en el repositorio tcg.`;
 }
 
-async function ultimoInforme(): Promise<string> {
+async function ultimoInforme(): Promise<Respuesta> {
   const issues = await (await github("/issues?state=open&labels=informe-auditoria&per_page=1")).json();
   const num = Array.isArray(issues) && issues[0]?.number;
   if (!num) return "Todavía no hay ningún informe.";
@@ -152,8 +190,13 @@ async function ultimoInforme(): Promise<string> {
   const pagina = Math.ceil(total / 100);
   const comentarios = await (await github(`/issues/${num}/comments?per_page=100&page=${pagina}`)).json();
   const c = comentarios[comentarios.length - 1];
-  const texto = String(c.body).replace(/\*\*/g, "").replace(/`/g, "").replace(/^#+ /gm, "");
-  return `${texto.slice(0, 3500)}\n\nInforme completo: ${c.html_url}`;
+  const cuerpo = String(c.body);
+  // Arreglos que la auditoría dejó al final del informe, en un comentario oculto.
+  let botones: { id: string; texto: string }[] = [];
+  const marca = cuerpo.match(/<!-- acciones: (.*) -->/);
+  if (marca) try { botones = JSON.parse(marca[1]); } catch { /* sin botones */ }
+  const texto = cuerpo.replace(/<!--[\s\S]*?-->/g, "").replace(/\*\*/g, "").replace(/`/g, "").replace(/^#+ /gm, "").trim();
+  return { texto: `${texto.slice(0, 3500)}\n\nInforme completo: ${c.html_url}`, botones };
 }
 
 // Pista del email sin mostrarlo entero: carles@gmail.com → c***@g***.com
@@ -198,6 +241,20 @@ Deno.serve(async (req) => {
   if (req.headers.get("x-telegram-bot-api-secret-token") !== await claveWebhook()) {
     return new Response("no", { status: 401 });
   }
+  // Botón pulsado (solo los de tu chat).
+  const boton = peticion.callback_query;
+  if (boton) {
+    if (String(boton.message?.chat?.id) !== CHAT || String(boton.from?.id) !== CHAT) return new Response("ok");
+    const datos = String(boton.data ?? "");
+    await telegram("answerCallbackQuery", { callback_query_id: boton.id, text: "Recibido" });
+    try {
+      await responder(datos.startsWith("fix:") ? await arreglar(datos.slice(4)) : "No conozco ese botón.");
+    } catch (e) {
+      await responder(`Algo ha fallado: ${e instanceof Error ? e.message : e}`);
+    }
+    return new Response("ok");
+  }
+
   const msg = peticion.message;
   if (!msg || String(msg.chat?.id) !== CHAT) return new Response("ok"); // otra persona: se ignora en silencio
 

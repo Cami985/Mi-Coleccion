@@ -62,11 +62,12 @@ jobs:
           URL_RUN: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           # Texto plano, recortado: el límite de un mensaje de Telegram es 4096 caracteres.
-          cuerpo=$(sed -e 's/[*][*]//g' -e 's/`//g' -e 's/^#* //' auditoria.md | head -c 3500)
+          cuerpo=$(sed -e '/^<!--/d' -e 's/[*][*]//g' -e 's/`//g' -e 's/^#* //' auditoria.md | head -c 3500)
           texto=$(printf '%s\n\nInforme completo: %s' "$cuerpo" "${URL_INFORME:-$URL_RUN}")
           curl -sS -o /dev/null -w "Telegram: HTTP %{http_code}\n" --fail-with-body \
             "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage" \
             --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" --data-urlencode "text=${texto}" \
+            --data-urlencode "reply_markup=$(cat telegram-botones.json 2>/dev/null || echo '{}')" \
             -d disable_web_page_preview=true
       - name: Marcar la ejecución en rojo si hay errores
         if: steps.auditar.outputs.codigo != '0'

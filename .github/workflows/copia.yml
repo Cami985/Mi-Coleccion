@@ -1,0 +1,49 @@
+name: Copia de seguridad
+
+# Cada día guarda una copia de todos los datos de Supabase (cartas, precios, perfiles, juegos, cuentas
+# sin contraseñas e imágenes), cifrada con el secreto BACKUP_PASSWORD porque el repositorio es público.
+# Se guarda 30 días en Actions → «Copia de seguridad» → la ejecución → Artifacts.
+# Para abrir una copia (en un ordenador con openssl, por ejemplo Git Bash en Windows):
+#   openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in copia-FECHA.tar.gz.enc | tar xz
+# y escribe la contraseña de BACKUP_PASSWORD. Dentro hay datos.json e imagenes/.
+on:
+  schedule:
+    - cron: "41 2 * * *"     # cada día ~03:41 (Madrid, invierno)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  copia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Copiar y cifrar
+        env:
+          SUPABASE_URL: https://ldjxonmaqorxgfcrdpfn.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
+        run: |
+          if [ -z "$BACKUP_PASSWORD" ]; then echo "Falta el secreto BACKUP_PASSWORD: sin él la copia no se puede cifrar y no se guarda."; exit 1; fi
+          if [ -z "$SUPABASE_SECRET_KEY" ]; then echo "Falta el secreto SUPABASE_SECRET_KEY"; exit 1; fi
+          umask 077
+          python -I scripts/copia.py "$RUNNER_TEMP/copia"
+          fecha=$(date -u +%Y-%m-%d)
+          tar czf - -C "$RUNNER_TEMP/copia" . | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt \
+            -pass env:BACKUP_PASSWORD -out "copia-$fecha.tar.gz.enc"
+          rm -rf "$RUNNER_TEMP/copia"
+          # Comprobación: la copia cifrada se puede abrir con la contraseña.
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:BACKUP_PASSWORD -in "copia-$fecha.tar.gz.enc" | tar tz | grep -q datos.json
+          ls -lh "copia-$fecha.tar.gz.enc"
+          echo "ARCHIVO=copia-$fecha.tar.gz.enc" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARCHIVO }}
+          path: ${{ env.ARCHIVO }}
+          retention-days: 30
+          compression-level: 0
