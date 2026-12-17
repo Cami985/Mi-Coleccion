@@ -117,11 +117,13 @@ def ct_price(token, bp, c):
             continue  # unknown currency: never mix it into euro totals
         ok.append((eur, CT_COND.get(ph.get("condition"), 9), cur))
     same = sorted(p for p, cd, _ in ok if cd <= mine)
+    exact = sorted(p for p, cd, _ in ok if cd == mine)  # this language and exactly this condition (for the shops menu)
     anyc = sorted(p for p, _, _ in ok)
     curs = sorted({c for _, _, c in ok})
     return {"lang": lang, "n": len(same), "nAll": len(anyc),
             "low": same[0] if same else None, "med": same[min(len(same) - 1, 2)] if same else None,
             "lowAny": anyc[0] if anyc else None, "cur": "EUR" if ok else None,
+            "lowEx": exact[0] if exact else None, "nEx": len(exact), "cond": c.get("cond"),
             "orig": [c for c in curs if c != "EUR"] or None}
 
 def ecb_rates():
@@ -395,12 +397,18 @@ def rb_ct_price(token, bp, c):
         return {"err": "CardTrader no respondió"}
     want = (LANG.get(c.get("lang")) or "").lower()
     mine = COND.get(c.get("cond"), 1)
-    rows = []
+    rows, exact = [], []
     for o in offers:
         ph = o.get("properties_hash") or {}
         if o.get("graded") or (o.get("bundle_size") or 1) != 1 or ph.get("signed") or ph.get("altered"):
             continue
-        if CT_COND.get(ph.get("condition"), 9) > mine:
+        cd = CT_COND.get(ph.get("condition"), 9)
+        ol = str(ph.get("riftbound_language") or "").lower()
+        if cd == mine and want and ol.startswith(want[:2]):
+            ex = to_eur(o["price"]["cents"] / 100, o["price"].get("currency") or "EUR")
+            if ex is not None:
+                exact.append(ex)  # this language and exactly this condition (for the shops menu)
+        if cd > mine:
             continue
         cur = o["price"].get("currency") or "EUR"
         eur = to_eur(o["price"]["cents"] / 100, cur)
@@ -409,10 +417,11 @@ def rb_ct_price(token, bp, c):
         rows.append((eur, str(ph.get("riftbound_language") or "").lower(), cur))
     same = sorted(x for x in rows if want and x[1].startswith(want[:2]))
     use = same or sorted(rows)
+    ex = {"lowEx": min(exact) if exact else None, "nEx": len(exact), "cond": c.get("cond")}
     if not use:
-        return {"lang": want, "n": 0, "nAll": len(offers), "low": None, "cur": None}
+        return {"lang": want, "n": 0, "nAll": len(offers), "low": None, "cur": None, **ex}
     return {"lang": want, "n": len(use), "nAll": len(offers), "low": use[0][0], "med": use[min(len(use) - 1, 2)][0],
-            "cur": "EUR", "orig": use[0][2] if use[0][2] != "EUR" else None, "otherLang": None if same else use[0][1]}
+            "cur": "EUR", "orig": use[0][2] if use[0][2] != "EUR" else None, "otherLang": None if same else use[0][1], **ex}
 
 def rb_price(c, now, old, imgdir, imgs, token=None):
     """Riftbound price, most reliable source first:
