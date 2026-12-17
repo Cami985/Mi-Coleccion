@@ -93,8 +93,17 @@ await browser.close();
 if (process.env.GITHUB_REPOSITORY) {
   try {
     const desde = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
-    const runs = JSON.parse(execFileSync("gh", ["api",
-      `repos/${process.env.GITHUB_REPOSITORY}/actions/runs?per_page=100&created=>=${desde}`], { encoding: "utf8" })).workflow_runs;
+    // Only the fields we need, page by page: the full answer is over 1 MB per page (Node's limit:
+    // "spawnSync gh ENOBUFS") and «Precios» alone runs every hour, more than one page a week.
+    const runs = [];
+    for (let pagina = 1; pagina <= 10; pagina++) {
+      const lote = JSON.parse(execFileSync("gh", ["api",
+        `repos/${process.env.GITHUB_REPOSITORY}/actions/runs?per_page=100&page=${pagina}&created=>=${desde}`,
+        "--jq", "[.workflow_runs[] | {name, status, conclusion, html_url}]"],
+        { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 }));
+      runs.push(...lote);
+      if (lote.length < 100) break;
+    }
     for (const nombre of ["Precios", "pages build and deployment"]) {
       const suyas = runs.filter(r => r.name === nombre && r.status === "completed");
       const malas = suyas.filter(r => r.conclusion === "failure");

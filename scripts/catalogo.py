@@ -3,6 +3,8 @@
 Only ADDS: new sets and new cards of existing sets. Nothing already in the files is changed or removed, so the
 hand-made fixes (Spanish names, special numbering in PRINTED, Riftbound collections) are kept.
 Pokémon TCG Pocket (the mobile game, series "tcgp") is left out on purpose.
+A new set is only added once TCGdex lists its cards: an empty set would be useless in the page.
+"rc" (Radiant Collection) is left out: its cards RC1-RC25 are already part of Legendary Treasures (bw11).
 
 Usage: python scripts/catalogo.py     (prints what it added; writes the files only if something changed)
 """
@@ -64,6 +66,10 @@ def load(text, name, opener, closer):
     return json.loads(text[a:b]), (a, b)
 
 
+# Sets never added: their cards are already in another set.
+SKIP = {"rc"}
+
+
 def pokemon(added):
     sp, cp = ROOT / "sets.js", ROOT / "cards.js"
     stext, ctext = sp.read_text(encoding="utf8"), cp.read_text(encoding="utf8")
@@ -74,10 +80,12 @@ def pokemon(added):
     for meta in get(TCGDEX + "en/sets") or []:
         sid = meta["id"]
         en = get(TCGDEX + "en/sets/" + sid)
-        if not en or (en.get("serie") or {}).get("id") == "tcgp":
+        if not en or (en.get("serie") or {}).get("id") == "tcgp" or sid in SKIP:
             continue
         es = get(TCGDEX + "es/sets/" + sid) or {}
         dates[sid] = en.get("releaseDate") or ""
+        if sid not in known and not en.get("cards"):
+            continue  # TCGdex knows the set but not its cards yet: try again next week
         if sid not in known:
             name_es, name_en = es.get("name") or en["name"], en["name"]
             new_sets.append([sid, name_es, name_en if name_es != name_en else "",
