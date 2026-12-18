@@ -27,7 +27,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-
 .in{max-width:1240px;margin:0 auto}
 h1,h2,.num{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.05;text-wrap:balance}
 h1{font-size:clamp(32px,5vw,48px);margin:0 0 6px}h2{font-size:28px;margin:0 0 14px}
-.hero{--ink:#fff;--mute:#c8d3f5;--line:rgb(255 255 255/.18);--card:rgb(255 255 255/.1);--up:#7ee2a2;--down:#ffa196;color-scheme:dark;position:relative;overflow:hidden;color:#fff;background:#0d2a86 url(img/hero-dorsos.jpg) center/cover;border-bottom:4px solid #ffcb05}
+.hero{--ink:#fff;--mute:#c8d3f5;--line:rgb(255 255 255/.18);--card:rgb(255 255 255/.1);--up:#7ee2a2;--down:#ffa196;color-scheme:dark;position:relative;overflow:hidden;color:#fff;background:#0d2a86;border-bottom:4px solid #ffcb05}
 .hero::before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,rgb(7 22 74/.95) 0%,rgb(9 30 100/.88) 48%,rgb(10 36 120/.62) 100%);pointer-events:none}
 .hero h1{margin:0}
 .hero .pre{display:block;font:600 clamp(18px,2.2vw,24px)/1.1 "Space Grotesk",sans-serif;color:var(--mute);margin-bottom:4px}
@@ -122,7 +122,6 @@ form.f h2{grid-column:1/-1;margin:0}
 @media(prefers-reduced-motion:reduce){.grp>summary::before{transition:none}}
 .f .chk{display:flex;gap:8px;align-items:center;font-weight:400}.f .chk input{min-height:auto;width:20px;height:20px}
 .f .btns{grid-column:1/-1;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
-#camBtn[hidden]{display:none}.scanf{padding:22px;display:grid;gap:12px}.scanf h2{margin:0}.scanbox{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:start}#scanImg{width:120px;aspect-ratio:63/88;object-fit:cover;border-radius:8px;background:var(--card);border:1px solid var(--line)}#scanOut{font-size:15px;line-height:1.4}#scanOut .big{font:600 19px "Space Grotesk",sans-serif;margin:0 0 2px}#scanOut .why{color:var(--mute);font-size:14px;margin:6px 0}.cands{display:grid;gap:6px;margin-top:8px}.cands label{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;font-weight:400}.cands label:has(input:checked){border-color:var(--red)}.cands input{min-height:auto;width:18px;height:18px;margin-top:2px;flex:none}.cands small{display:block;color:var(--mute);font-size:13px}.conf{display:inline-block;font-size:12px;border-radius:6px;padding:1px 7px;margin-left:6px;vertical-align:2px;border:1px solid var(--line)}.conf.alta{color:var(--up)}.conf.baja{color:var(--down)}.spin{display:inline-block;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--red);border-radius:50%;animation:sp 1s linear infinite;vertical-align:-3px;margin-right:8px}@keyframes sp{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.spin{animation:none}}#fFrom{grid-column:1/-1;margin:0;font-size:14px;color:var(--blue)}#fFrom:empty{display:none}@media(max-width:600px){.scanbox{grid-template-columns:84px minmax(0,1fr)}#scanImg{width:84px}}
 .err{grid-column:1/-1;color:var(--down);font-size:14px;min-height:1em;margin:0}
 #toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,140%);background:#17191e;color:#fff;border-radius:12px;padding:8px 8px 8px 16px;display:flex;gap:10px;align-items:center;transition:transform .25s;z-index:9;max-width:calc(100vw - 24px)}
 #toast.on{transform:translate(-50%,0)}#toast button{background:none;border:0;color:var(--yel)}
@@ -216,13 +215,11 @@ dialog::backdrop{background:rgb(0 0 0/.45);-webkit-backdrop-filter:blur(8px);bac
 dialog :is(input,select,textarea),dialog .urow{background:rgb(0 0 0/.32);border-color:rgb(255 255 255/.12)}
 dialog .urow input{background:none}
 dialog .sugg{background:#121217;border-color:rgb(255 255 255/.14);box-shadow:0 16px 40px rgb(0 0 0/.6)}
-dialog .cands label{background:rgb(0 0 0/.25)}
 dialog button:not(.pri):not(.lnk){background:rgb(255 255 255/.08);border-color:rgb(255 255 255/.16)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){dialog{background:#141418}}
 @media(max-width:600px){form.f{padding:18px}}
 .f label{font-weight:500;color:var(--mute)}
 .sugg,.shops .menu{background:#0f0f12;border:1px solid var(--line)}
-.cands label:has(input:checked){border-color:#fff}
 /* Toast: a glass bar at the bottom, as wide as the screen allows (no squeezed bubble on narrow phones) */
 #toast{left:50%;right:auto;bottom:calc(20px + env(safe-area-inset-bottom));width:min(460px,calc(100vw - 32px));max-width:none;box-sizing:border-box;
   transform:translate(-50%,12px);opacity:0;visibility:hidden;pointer-events:none;transition:transform .25s,opacity .25s,visibility 0s .25s;
@@ -352,7 +349,6 @@ button.themeBtn,.acct button.themeBtn{position:relative;width:60px;min-height:0;
 :root[data-theme=light] #viewDlg::backdrop{background:rgb(5 5 7/.82)}
 :root[data-theme=light] dialog :is(input,select,textarea),:root[data-theme=light] dialog .urow{background:#fff;border-color:rgb(0 0 0/.12)}
 :root[data-theme=light] dialog .sugg{background:#fff;border-color:rgb(0 0 0/.1);box-shadow:0 16px 40px rgb(0 0 0/.15)}
-:root[data-theme=light] dialog .cands label{background:#fff}
 :root[data-theme=light] dialog button:not(.pri):not(.lnk):not(.vclose){background:rgb(0 0 0/.04);border-color:rgb(0 0 0/.12)}
 :root[data-theme=light] #viewDlg{--ink:#f2f2f4;--mute:#8b8b94}
 :root[data-theme=light] .lbox .tag{color:var(--mute)}
@@ -418,7 +414,7 @@ main.band{z-index:2}
 :root[data-game=all] .art::after{content:none}
 :root[data-game=all] .art img{object-position:50% 50%}
 /* Read-only for anyone but the owner: editing controls and the update notes are hidden (writes are owner-only anyway). */
-.ro :is(#addBtn,#camBtn,.lnk.add,.lnk.del,.lnk[data-e],.updb,#delta,.pulse,.chg){display:none!important}
+.ro :is(#addBtn,.lnk.add,.lnk.del,.lnk[data-e],.updb,#delta,.pulse,.chg){display:none!important}
 /* Account: a quiet pill top-right of the header */
 .acct{position:absolute;top:14px;right:max(5vw,16px);z-index:3;display:flex;gap:8px;align-items:center;font:500 12px var(--mono);color:var(--mute)}
 .acct button{min-height:34px;padding:0 14px;font-size:13px}
@@ -476,12 +472,12 @@ main.band{z-index:2}
     <select id="langF" aria-label="Idioma"><option value="">Todos los idiomas</option></select>
     <button type="button" id="grpBtn" aria-pressed="false">Por sets</button></div>
     <div class="seg" id="viewSeg" role="group" aria-label="Vista"><button type="button" data-v="list" aria-label="Vista de lista" title="Lista"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><g fill="currentColor"><rect x="2" y="3" width="3" height="3" rx="1"/><rect x="7" y="3.5" width="11" height="2" rx="1"/><rect x="2" y="8.5" width="3" height="3" rx="1"/><rect x="7" y="9" width="11" height="2" rx="1"/><rect x="2" y="14" width="3" height="3" rx="1"/><rect x="7" y="14.5" width="11" height="2" rx="1"/></g></svg></button><button type="button" data-v="grid" aria-label="Vista de fotos" title="Fotos"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><g fill="currentColor"><rect x="2" y="2" width="7" height="7" rx="1.5"/><rect x="11" y="2" width="7" height="7" rx="1.5"/><rect x="2" y="11" width="7" height="7" rx="1.5"/><rect x="11" y="11" width="7" height="7" rx="1.5"/></g></svg></button><button type="button" data-v="small" aria-label="Vista de fotos pequeñas" title="Fotos pequeñas"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><g fill="currentColor"><rect x="1.5" y="1.5" width="4.6" height="4.6" rx="1"/><rect x="7.7" y="1.5" width="4.6" height="4.6" rx="1"/><rect x="13.9" y="1.5" width="4.6" height="4.6" rx="1"/><rect x="1.5" y="7.7" width="4.6" height="4.6" rx="1"/><rect x="7.7" y="7.7" width="4.6" height="4.6" rx="1"/><rect x="13.9" y="7.7" width="4.6" height="4.6" rx="1"/><rect x="1.5" y="13.9" width="4.6" height="4.6" rx="1"/><rect x="7.7" y="13.9" width="4.6" height="4.6" rx="1"/><rect x="13.9" y="13.9" width="4.6" height="4.6" rx="1"/></g></svg></button></div>
-    <button type="button" id="camBtn" hidden title="Haz una foto a una carta y Claude la identifica">📷 Añadir con foto</button><input type="file" id="camIn" accept="image/*" capture="environment" hidden><button class="pri" id="addBtn">+ Añadir carta</button>
+    <button class="pri" id="addBtn">+ Añadir carta</button>
   </div>
   <div id="listWrap"><div class="state">Cargando la colección…</div></div>
 </div></main>
 
-<section class="band upd"><div class="in"><details class="more" id="moreInfo"><summary>Más información</summary><p class="note" id="foot"></p><div class="cols updb">
+<section class="band upd"><div class="in"><details class="more"><summary>Más información</summary><p class="note" id="foot"></p><div class="cols updb">
   <div>
     <h2>Precios</h2>
     <p>Los precios se actualizan solos cada día con el índice oficial de precios de Cardmarket (su “Price Guide”), TCGdex, TCGplayer (pasado a euros con el cambio del Banco Central Europeo) y CardTrader. Cuando añades una carta, su precio y su imagen aparecen en una hora como mucho.</p>
@@ -497,7 +493,6 @@ main.band{z-index:2}
       <li>Elige el set de la lista y escribe el número tal como viene en la carta (p. ej. 199/165): así se localiza su producto en Cardmarket. Bajo cada carta verás cómo se ha identificado, para comprobar que es la buena.</li><li>Si una carta sale como “No encontrada” (p. ej. solo japonesas o promos raras), pon su ID de producto de Cardmarket al editarla.</li>
       <li>TCGdex no es una tienda: es una base de datos gratuita que identifica cada carta y recoge los precios de Cardmarket y TCGplayer.</li>
       <li>“TCGplayer” es el precio de mercado en EE. UU. convertido a euros: sirve de comparación, pero comprar allí desde Europa sale más caro por envío y aduanas.</li>
-      <li hidden><b>Añadir con foto:</b> haz una foto a la carta (de frente, con el número de abajo visible). Claude la reconoce, la busca en la lista de cartas y te propone cuál es; tú la revisas y solo se añade cuando pulsas Guardar.</li>
       <li>Tus cartas se guardan en tu cuenta. Solo tú puedes cambiarlas. Si tu colección es visible (en Perfil), quien conozca tu nombre de usuario puede verla, pero no cambiarla.</li>
     </ul>
   </div>
@@ -505,7 +500,6 @@ main.band{z-index:2}
 
 <dialog id="dlg"><form class="f" id="form" novalidate>
   <h2 id="dlgT" tabindex="-1" autofocus>Añadir carta</h2>
-  <p id="fFrom"></p>
   <div class="w setw"><label>Nombre<input id="fName" required role="combobox" aria-expanded="false" aria-controls="nsugg" autocomplete="off" placeholder="Nombre o número: charizard, pikachu 25, 228/197…"></label><div class="sugg" id="nsugg" role="listbox"></div></div>
   <div class="w setw"><label>Set<input id="fSet" role="combobox" aria-expanded="false" aria-controls="sugg" autocomplete="off" placeholder="Toca para ver la lista o escribe: 151, 30…"></label><div class="sugg" id="sugg" role="listbox"></div></div>
   <div class="setw"><label>Número<input id="fNum" role="combobox" aria-expanded="false" aria-controls="csugg" autocomplete="off" placeholder="199/165"></label><div class="sugg wide" id="csugg" role="listbox"></div></div>
@@ -516,11 +510,6 @@ main.band{z-index:2}
   <p class="err" id="fErr"></p>
   <div class="btns"><button type="button" id="cancelBtn">Cancelar</button><button class="pri" type="submit">Guardar</button></div>
 </form></dialog>
-<dialog id="scan" aria-labelledby="scanT"><div class="scanf">
-  <h2 id="scanT" tabindex="-1" autofocus>Añadir con foto</h2>
-  <div class="scanbox"><img id="scanImg" alt="Tu foto de la carta"><div id="scanOut" aria-live="polite"></div></div>
-  <div class="f"><div class="btns"><button type="button" id="scanOther">Otra foto</button><button type="button" id="scanCancel">Cancelar</button><button type="button" class="pri" id="scanOk" disabled>Revisar y añadir</button></div></div>
-</div></dialog>
 <button type="button" id="toTop" aria-label="Volver arriba" title="Volver arriba"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <dialog id="viewDlg" aria-label="Carta en grande"><div class="vbox"><img id="vImg" alt=""><div class="vph" id="vPh" hidden></div>
   <div class="vinfo"><div class="vprice" id="vPrice"></div><div class="vsrc" id="vSrc"></div><div class="vname" id="vName"></div><div class="vset" id="vSet"></div></div></div>
@@ -631,7 +620,6 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const eur=new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'});
 const fmt=v=>v==null||isNaN(v)?'—':eur.format(v);
-const sgn=v=>(v>0?'+':'')+eur.format(v);
 const SETS_=typeof SETS!=='undefined'?SETS:[];
 const setById=new Map(SETS_.map(s=>[s[0],s]));
 const setLabel=s=>s[1]+(s[2]?' / '+s[2]:'')+' · '+s[3]+' ('+s[0]+')';
@@ -683,7 +671,6 @@ const subSets=s=>SETS_.filter(o=>o!==s&&(/^(tg|gg|sv)$/.test(o[0].slice(s[0].len
 function catalogHit(name,s,num){if(!s)return null;const SUB=subSets(s),inS=x=>x.st===s||SUB.includes(x.st);
   const z=t=>String(t||'').split('/')[0].trim().toLowerCase().replace(/^([a-z]*)0*(\d)/,'$1$2'),nm=t=>fold(t||'').replace(/[’']/g,'').replace(/\s+/g,' ').trim(),want=nm(name);
   return cardIdx().find(x=>inS(x)&&(z(numOf(x))===z(num)||z(x.n)===z(num))&&(nm(x.es)===want||(x.en&&nm(x.en)===want)))||null}
-const setHasList=s=>!!s&&cardIdx().some(x=>x.st===s);
 function showCSugg(){const s=labelToSet.get($('fSet').value.trim());if(!s){hideCSugg();return}
   const q=fold($('fNum').value.trim()).split(/\s+/).filter(Boolean),z=t=>t.replace(/^0+/,'')||'0';
   const SUB=subSets(s),inS=x=>x.st===s||SUB.includes(x.st);
@@ -742,7 +729,6 @@ function pick(c){const p=priceOf(c),m=$('metric').value;if(!p)return null;
   if(m==='lang'&&ctLow(p))return{v:ctLow(p),s:'ct'};if(m==='tp'&&tpEur(p))return{v:tpEur(p),s:'tp'};
   if(p.ok){let v=m==='tp'||m==='lang'?p.trend:p[m];if(!(v>0))v=p.trend>0?p.trend:p.avg30>0?p.avg30:p.avg;if(v>0)return{v,s:p.src&&p.src.est&&!p.src.cm?'est':'cm'}}
   if(p.key==='tp'&&tpEur(p))return{v:tpEur(p),s:'tp'};if(ctLow(p))return{v:ctLow(p),s:'ct'};if(tpEur(p))return{v:tpEur(p),s:'tp'};return null}
-function unit(c){const x=pick(c);return x?x.v:null}
 const MK={trend:'t',avg30:'a30',avg7:'a7',low:'lo',lang:'l',tp:'tp'};
 const pv=(pt,m)=>{if(!pt)return null;const v=m==='lang'?(pt.l>0?pt.l:pt.t):m==='tp'?(pt.tp>0?pt.tp:pt.t):pt[MK[m]];return v>0?v:null};
 function change(c,m){const p=priceOf(c);const H=p&&Array.isArray(p.hist)?p.hist.filter(x=>x&&typeof x.d==='string'):[];if(H.length<2)return null;
@@ -870,7 +856,7 @@ function renderStatus(){
   let t;
   if(!db)t=loaded?'Sin conexión con el almacenamiento: no se puede guardar.':'Conectando con tu colección…';
   else if(status&&status.at){const d=new Date(status.at);t='Precios actualizados el '+d.toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'})+' a las '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})+(status.guide?' (índice de Cardmarket del '+new Date(status.guide).toLocaleDateString('es-ES',{day:'numeric',month:'long'})+')':'')+'.'}
-  else t=loaded?'Precios aún sin actualizar: pide a Claude que los actualice (abajo).':'Cargando…';
+  else t=loaded?'Precios pendientes de la primera actualización automática.':'Cargando…';
   $('status').textContent=t;
 }
 
@@ -906,7 +892,7 @@ function loadDb(){if(dbLoad)return dbLoad;dbLoad=new Promise(ok=>{const sc=docum
   sc.onerror=()=>{dbLoad=null;ok(false)};document.head.appendChild(sc)});return dbLoad}
 function openDlg(c){
   if(GAME()!=='pk'&&GAME()!=='rb'||c&&gameOf(c)==='db')loadDb();
-  editing=c||null;$('fFrom').textContent='';$('dlgT').textContent=c?'Editar carta':'Añadir carta';$('fErr').textContent='';
+  editing=c||null;$('dlgT').textContent=c?'Editar carta':'Añadir carta';$('fErr').textContent='';
   const s=c&&setById.get(c.setId);
   $('fName').value=c?c.name:'';$('fSet').value=c?(s?setLabel(s):c.setName||''):'';$('fNum').value=c?c.number||'':'';
   $('fLang').value=c?c.lang:(ls.lang||'Español');$('fCond').value=c?c.cond:'NM';$('fQty').value=c?c.qty:1;
@@ -915,64 +901,6 @@ function openDlg(c){
 }
 $('addBtn').onclick=()=>{if(!db){toast('No se puede guardar: sin conexión con el almacenamiento.');return}openDlg()};
 $('cancelBtn').onclick=()=>$('dlg').close();
-// ---- Añadir con foto: Claude reads the photo, looks the card up in the catalogue, the user reviews it in the normal form ----
-let sample=null,scanCtl=null,scanPick=null,scanUrl='';
-const LANGS=['Español','Inglés','Japonés','Francés','Alemán','Italiano','Portugués','Coreano','Chino'];
-const refOf=x=>x.st[0]+'|'+x.n;
-function findCards(a){a=a||{};const z=t=>String(t).replace(/^0+/,'')||'0';
-  const words=fold(a.nombre||'').replace(/[’',]/g,'').split(/[\s\-.]+/).filter(Boolean);
-  const jg=/rift/i.test(a.juego||'')?'rb':/pok/i.test(a.juego||'')?'pk':'';
-  const num=fold(String(a.numero||'')).replace(/\s/g,'').split('/')[0].replace('#','');
-  const sw=fold(a.set||'').split(/\s+/).filter(Boolean);
-  const hit=x=>(!jg||x.g===jg)&&words.every(w=>x.k.includes(w))&&(!num||(/^\d+$/.test(num)?z(x.n)===z(num)||(x.p&&z(x.p.split('/')[0])===z(num)):fold(x.n).replace(/^([a-z]*)0*(\d)/,'$1$2')===num.replace(/^([a-z]*)0*(\d)/,'$1$2')||(x.p&&fold(x.p.split('/')[0])===num)))&&sw.every(w=>x.sk.includes(w)||fold(x.st[3]).includes(w));
-  const all=cardIdx().filter(hit);
-  return{total:all.length,cartas:all.slice(0,15).map(x=>({ref:refOf(x),juego:x.g==='rb'?'Riftbound':'Pokémon',nombre:x.es,nombreIngles:x.en||x.es,set:x.st[1]+(x.st[2]?' / '+x.st[2]:''),serie:x.st[3],numeroImpreso:numOf(x),cartasEnSet:x.st[4]||null}))}}
-const byRef=r=>cardIdx().find(x=>refOf(x)===r);
-async function shrink(file){try{const b=await createImageBitmap(file);const k=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);b.close&&b.close();return await new Promise(r=>c.toBlob(x=>r(x||file),'image/jpeg',.88))}catch(e){return file}}
-const PROMPT='Eres experto en juegos de cartas coleccionables. La colección tiene cartas de dos juegos: Pokémon y Riftbound (el juego de cartas de League of Legends). En la foto hay una carta (puede estar en cualquier idioma, en funda, girada o con reflejos).\n'
-+'1. Decide primero de qué juego es. Pokémon: carta con PS/HP arriba, ataques y número abajo tipo 199/165, TG05/TG30, SV049 o 025. Riftbound: campeones y unidades de League of Legends (Ahri, Jinx, Yasuo…), coste de energía en la esquina, logo de Riftbound, y abajo un código de set y número como «OGN • 066/298», «SFD 012», «UNL», «RAD», «VEN» u «OGS».\n'
-+'2. Lee el nombre completo (en Riftbound, los campeones llevan un título: p. ej. «Ahri, Alluring»), el número impreso y el código o símbolo de la expansión. Fíjate también en el idioma del texto.\n'
-+'3. Busca la carta con la herramienta buscar_cartas, pasando siempre juego ("Pokémon" o "Riftbound"). En Riftbound pon en set el código (OGN, SFD…) y en numero solo el número (066). Prueba primero con nombre y número; si no sale, prueba solo el número con el set, o solo el nombre. Llámala las veces que haga falta.\n'
-+'4. Elige la carta que corresponde. En Riftbound, si la ilustración es alternativa o la carta es Showcase, elige esa versión (número con «a», «SP»…). Usa solo valores "ref" devueltos por la herramienta. Si dudas entre varias (misma carta en varios sets o rarezas), pon la más probable y las demás en "alternativas".\n'
-+'Responde únicamente con este JSON: {"encontrada":true|false,"ref":"…","alternativas":["…"],"nombreLeido":"nombre tal como se lee en la carta","numeroLeido":"número tal como se lee","idioma":uno de '+JSON.stringify(LANGS)+',"confianza":"alta"|"media"|"baja","motivo":"una frase en español: qué has leído y por qué eliges esa carta"}.\n'
-+'Si no es una carta de Pokémon ni de Riftbound o no se puede leer, devuelve "encontrada":false, "ref":"" y explica el motivo.';
-const TOOLS=[{name:'buscar_cartas',description:'Busca cartas de Pokémon o de Riftbound en el catálogo de esta colección. Todos los campos son opcionales y se combinan. Devuelve hasta 15 cartas con su ref, nombre en español e inglés, set y número impreso, y el total de coincidencias.',inputSchema:{type:'object',properties:{juego:{type:'string',enum:['Pokémon','Riftbound'],description:'Juego de la carta'},nombre:{type:'string',description:'Nombre de la carta en español o inglés (p. ej. "Pikachu", "Charizard ex")'},numero:{type:'string',description:'Número impreso de la carta: la parte antes de la barra (p. ej. "199" de 199/165, "TG05", "SV049")'},set:{type:'string',description:'Palabras del nombre del set o de la serie, o su código (p. ej. "151", "Silver Tempest", "sv3pt5"; en Riftbound el código: "OGN", "SFD", "UNL")'}},additionalProperties:false},execute:findCards}];
-function scanState(html){$('scanOut').innerHTML=html;$('scanOk').disabled=true;scanPick=null}
-function closeScan(){if(scanCtl)scanCtl.abort();scanCtl=null;if($('scan').open)$('scan').close();if(scanUrl){URL.revokeObjectURL(scanUrl);scanUrl=''}}
-$('camBtn').onclick=()=>{if(!db){toast('No se puede guardar: sin conexión con el almacenamiento.');return}$('camIn').value='';$('camIn').click()};
-$('scanOther').onclick=()=>{$('camIn').value='';$('camIn').click()};
-$('scanCancel').onclick=closeScan;
-$('scan').addEventListener('close',()=>{if(scanCtl)scanCtl.abort();scanCtl=null});
-$('camIn').addEventListener('change',async()=>{const f=$('camIn').files&&$('camIn').files[0];if(!f||!sample)return;
-  if(scanCtl)scanCtl.abort();const ctl=scanCtl=new AbortController();
-  if(scanUrl)URL.revokeObjectURL(scanUrl);scanUrl=URL.createObjectURL(f);$('scanImg').src=scanUrl;
-  scanState('<p><span class="spin"></span>Claude está mirando la carta…</p><p class="why">Suele tardar unos segundos.</p>');
-  if(!$('scan').open)$('scan').showModal();
-  let r;try{const img=await shrink(f);r=await sample.json(PROMPT,{images:[img],tools:TOOLS,signal:ctl.signal,modelTier:'default'})}
-  catch(e){if(ctl.signal.aborted)return;const c=e&&e.code;
-    if(c==='not_granted'){sample=null;$('camBtn').hidden=true;scanState('<p>Sin permiso para preguntar a Claude desde esta página. Puedes añadir la carta a mano.</p>');return}
-    scanState('<p>'+(c==='rate_limited'?'Demasiadas consultas seguidas. Espera un minuto y prueba otra vez.':'No se pudo identificar la carta. Prueba con otra foto o añádela a mano.')+'</p>');return}
-  if(ctl!==scanCtl)return;scanCtl=null;showScan(r)});
-function showScan(r){r=r&&typeof r==='object'?r:{};
-  const seen=new Set(),list=[r.ref,...(Array.isArray(r.alternativas)?r.alternativas:[])].map(String).filter(x=>x&&!seen.has(x)&&seen.add(x)).map(byRef).filter(Boolean).slice(0,6);
-  const lang=LANGS.includes(r.idioma)?r.idioma:'',conf=['alta','media','baja'].includes(r.confianza)?r.confianza:'';
-  const read=[r.nombreLeido,r.numeroLeido].filter(Boolean).map(String).join(' · ');
-  let h='';
-  if(list.length){const x=list[0];
-    h+='<p class="big">'+esc(x.es)+(conf?'<span class="conf '+conf+'">confianza '+esc(conf)+'</span>':'')+'</p><p>'+esc(x.st[1]+(x.st[2]?' / '+x.st[2]:''))+' · '+esc(numOf(x))+(lang?' · '+esc(lang):'')+'</p>';
-  }else h+='<p class="big">No la encuentro en la lista</p>';
-  if(r.motivo)h+='<p class="why">'+esc(String(r.motivo).slice(0,400))+'</p>';
-  h+='<div class="cands" role="radiogroup" aria-label="¿Cuál es?">'+list.map((x,i)=>'<label><input type="radio" name="cand" value="'+i+'"'+(i?'':' checked')+'><span>'+esc(x.es)+(x.en&&fold(x.en)!==fold(x.es)?' ('+esc(x.en)+')':'')+'<small>'+esc(x.st[1]+' · '+numOf(x)+' · '+x.st[3])+'</small></span></label>').join('')
-    +'<label><input type="radio" name="cand" value="-1"'+(list.length?'':' checked')+'><span>Ninguna de estas<small>Abre el formulario'+(read?' con lo leído ('+esc(read)+')':'')+' para completarlo a mano</small></span></label></div>';
-  $('scanOut').innerHTML=h;
-  scanPick={list,lang,r};$('scanOk').disabled=false;$('scanOk').focus()}
-$('scanOk').onclick=()=>{if(!scanPick)return;const {list,lang,r}=scanPick,sel=$('scanOut').querySelector('input[name=cand]:checked'),i=sel?+sel.value:-1,x=list[i];
-  closeScan();openDlg();
-  if(x){$('fName').value=x.es;$('fSet').value=setLabel(x.st);$('fNum').value=numOf(x);$('fCm').value=x.cm||'';cmHint()}
-  else{$('fName').value=String(r.nombreLeido||'').slice(0,80);$('fNum').value=String(r.numeroLeido||'').slice(0,20)}
-  if(lang)$('fLang').value=lang;
-  $('fFrom').textContent=x?'Rellenado a partir de tu foto. Revisa el estado y la cantidad y pulsa Guardar.':'Completa los datos: no se ha encontrado en la lista.';
-  setTimeout(()=>{hideNSugg();$(x?'fCond':'fName').focus()},0)};
 
 // Cardmarket reference: a bare product id, or any link that carries it (image address, ?idProduct=).
 // The product page address (…/Products/Singles/Set/Card) has no id in it, so ask for the image address instead.
@@ -1068,7 +996,6 @@ function placeFilt(){const f=$('filt'),m=$('fMenu');if(!f.open)return;const r=f.
   m.style.width=w+'px';m.style.left=(Math.max(16,Math.min(r.left,W-16-w))-r.left)+'px'}
 $('filt').addEventListener('toggle',placeFilt);addEventListener('resize',placeFilt);
 document.addEventListener('click',e=>{if($('filt').open&&e.target.isConnected&&!$('filt').contains(e.target))$('filt').open=false});
-if($('copyBtn'))$('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('promptTxt').textContent);$('copyMsg').textContent='Copiada. Pégala en un chat con Claude.'}catch(e){$('copyMsg').textContent='No se pudo copiar: selecciona el texto y cópialo.'}};
 
 {const tt=$('toTop'),upd=()=>tt.classList.toggle('on',scrollY>600);addEventListener('scroll',upd,{passive:true});upd();
   tt.onclick=()=>scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
