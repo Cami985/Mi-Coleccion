@@ -38,7 +38,7 @@ Web **estática, sin paso de compilación**, publicada con **GitHub Pages** desd
 | `entrar.html` | Página de inicio de sesión y registro (email y contraseña). |
 | `404.html` | GitHub Pages no tiene la página `/<usuario>`: este 404 redirige a `/?u=<usuario>` y la web vuelve a mostrar `/<usuario>`. Funciona en el dominio propio (`/`) y en github.io (`/tcg/`). |
 | `config.js` | URL de Supabase y **clave pública** (publishable). Son públicas a propósito: la seguridad está en las reglas de la base de datos. |
-| `sets.js`, `cards.js` | Catálogo Pokémon (`SETS`, `CARDS`, `PRINTED`). Lo amplía solo la tarea «Catálogo». |
+| `sets.js`, `cards.js` | Catálogo Pokémon (`SETS`, `CARDS`, `PRINTED`). Lo amplía solo la tarea «Catálogo» (desde TCGdex). Hay sets hechos a mano que TCGdex no tiene: `metal` (cartas metálicas) y `151c` (Collect 151, chino simplificado, de CardTrader; su precio e imagen salen de CardTrader según `CT_PK_SETS` en `scripts/refresh_prices.py`). |
 | `rb.js` | Catálogo Riftbound (`RB_SETS`, `RB_CARDS`, `RB_PRINTED`). |
 | `db.js` | Catálogo Dragon Ball Super (Masters y Fusion World, de CardTrader; ~15.000 cartas, ~230 KB comprimido). **No se carga con la página**: `loadDb()` lo descarga solo al abrir «Añadir/Editar carta» (si el juego elegido no es Pokémon ni Riftbound) y lo une a `SETS`/`CARDS`/`PRINTED`. Formato compacto: `DB_CARDS[setId] = [id, nombre, rareza (índice en DB_R), producto de Cardmarket o 0, blueprint de CardTrader]`; el número impreso es el id hasta `~`. |
 | `vendor/supabase.js` | Cliente de Supabase (copia local). |

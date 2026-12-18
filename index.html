@@ -642,8 +642,9 @@ $('sugg').addEventListener('mousedown',e=>e.preventDefault());
 $('sugg').addEventListener('click',e=>{const d=e.target.closest('[data-i]');if(d)pickSet(+d.dataset.i)});
 let CIDX=null,nAct=-1,nHits=[];
 // The 30th anniversary promos are filed under MEP Black Star Promos: list them with the 30th sets too.
+const SLANG={'151c':'Chino'};// sets printed in one language only
 const SEXTRA={'30th':['mep'],'30th-c':['mep']};
-const SALIAS={mep:'promo primer compañero first partner 30 aniversario 30th',svp:'promo',swshp:'promo',smp:'promo',xyp:'promo',bwp:'promo'};
+const SALIAS={'151c':'china chino chinese 151c',mep:'promo primer compañero first partner 30 aniversario 30th',svp:'promo',swshp:'promo',smp:'promo',xyp:'promo',bwp:'promo'};
 function cardIdx(){if(CIDX)return CIDX;CIDX=[];const C=typeof CARDS==='object'&&CARDS?CARDS:{};
   for(const st of SETS_){const L=C[st[0]];if(!Array.isArray(L))continue;const PR=(typeof PRINTED==='object'&&PRINTED&&PRINTED[st[0]])||{},sk=fold(st[1]+' '+(st[2]||'')+' '+st[0]+' '+(SALIAS[st[0]]||'')).replace(/[’']/g,'');for(const r of L){const pp=PR[String(r[0])];CIDX.push({st,g:setGameOf(st),n:String(r[0]),es:String(r[1]),en:r[2]?String(r[2]):'',k:fold(r[1]+' '+(r[2]||'')+(pp?' '+pp[0]:'')),sk,p:pp?String(pp[0]):'',cm:pp&&pp[1]?pp[1]:''})}}
   return CIDX}
@@ -657,7 +658,7 @@ function showNSugg(){const raw=fold($('fName').value.trim()).replace(/[’']/g,'
   $('nsugg').innerHTML=nHits.length?nHits.map((x,i)=>'<div role="option" data-i="'+i+'">'+nm(x.es)+(x.en&&fold(x.en).replace(/[^a-z0-9]/g,'')!==fold(x.es).replace(/[^a-z0-9]/g,'')?' <span class="meta">('+esc(x.en)+')</span>':'')+'<small>'+esc(x.st[1]+' · '+numOf(x)+' · '+x.st[3])+'</small></div>').join('')+(nHits.length===60?'<div class="none">Hay más: añade el número o más palabras para afinar.</div>':''):'<div class="none">No encuentro esa carta en la lista. Prueba con su número o con el nombre en inglés.</div>';
   $('nsugg').classList.add('on');$('fName').setAttribute('aria-expanded','true')}
 function hideNSugg(){$('nsugg').classList.remove('on');$('fName').setAttribute('aria-expanded','false')}
-function pickCard(i){const x=nHits[i];if(!x)return;$('fName').value=x.es;$('fSet').value=setLabel(x.st);$('fNum').value=numOf(x);$('fCm').value=x.cm||'';hideNSugg();$('fLang').focus()}
+function pickCard(i){const x=nHits[i];if(!x)return;$('fName').value=x.es;$('fSet').value=setLabel(x.st);$('fNum').value=numOf(x);$('fCm').value=x.cm||'';if(SLANG[x.st[0]])$('fLang').value=SLANG[x.st[0]];hideNSugg();$('fLang').focus()}
 $('fName').addEventListener('input',showNSugg);
 $('fName').addEventListener('blur',()=>setTimeout(hideNSugg,150));
 $('fName').addEventListener('keydown',e=>{if(!$('nsugg').classList.contains('on'))return;

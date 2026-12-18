@@ -519,6 +519,37 @@ def db_data():
                         g.get("createdAt"))
     return _cache["db"]
 
+def ct_image(token, exp, bp, base):
+    """Download the CardTrader picture of blueprint bp (of expansion exp) to base + .jpg/.webp; returns the path or None."""
+    b = next((x for x in (ct_get(token, "/blueprints/export?expansion_id=%s" % exp) or []) if x.get("id") == bp), None)
+    im = (b or {}).get("image") or {}
+    url = (im.get("show") or {}).get("url") or im.get("url")
+    if not url:
+        return None
+    fp = base + (".webp" if url.endswith(".webp") else ".jpg")
+    try:
+        with urllib.request.urlopen(urllib.request.Request("https://cardtrader.com" + url, headers=UA), timeout=60) as resp:
+            Path(fp).write_bytes(resp.read())
+        return fp
+    except Exception:
+        return None
+
+# Pokémon sets that TCGdex does not have (setId in cards.js -> CardTrader expansion): the price and the picture
+# come from CardTrader (and Cardmarket through the card's cmId). "151c": Collect 151, Simplified Chinese.
+CT_PK_SETS = {"151c": 4010}
+
+def ct_pk_blueprint(token, c, pid):
+    """CardTrader blueprint of a card of a CT_PK_SETS set: by Cardmarket id, else by printed number (and name)."""
+    exp = CT_PK_SETS[c["setId"]]
+    bps = [b for b in ct_get(token, "/blueprints/export?expansion_id=%s" % exp) or []
+           if b.get("category_id") == 73 and "master ball" not in (b.get("name", "") + " " + str(b.get("version") or "")).lower()]
+    hit = next((b for b in bps if pid and pid in (b.get("card_market_ids") or [])), None)
+    if not hit:
+        num = norm(str(c.get("number") or "").split("/")[0])
+        same = [b for b in bps if norm((b.get("fixed_properties") or {}).get("collector_number")) == num]
+        hit = next((b for b in same if b.get("name", "").lower() == str(c.get("name", "")).lower()), None) or (same[0] if len(same) == 1 else None)
+    return hit["id"] if hit else None
+
 def db_price(c, now, old, imgdir, imgs, token=None):
     """Dragon Ball Super price: Cardmarket sales (normal columns, or foil when a card only sells in foil), else the
     cheapest CardTrader copy in its language and condition or better, else Cardmarket's cheapest copy.
@@ -550,17 +581,9 @@ def db_price(c, now, old, imgdir, imgs, token=None):
     if o.get("img") and o.get("tid") == tid:
         pic["img"] = o["img"]
     elif imgdir and bp and exp and token:
-        b = next((x for x in (ct_get(token, "/blueprints/export?expansion_id=%s" % exp) or []) if x.get("id") == bp), None)
-        im = (b or {}).get("image") or {}
-        url = (im.get("show") or {}).get("url") or im.get("url")
-        if url:
-            fp = str(Path(imgdir) / (c["id"] + (".webp" if url.endswith(".webp") else ".jpg")))
-            try:
-                with urllib.request.urlopen(urllib.request.Request("https://cardtrader.com" + url, headers=UA), timeout=60) as resp:
-                    Path(fp).write_bytes(resp.read())
-                imgs[c["id"]] = fp
-            except Exception:
-                pass
+        fp = ct_image(token, exp, bp, str(Path(imgdir) / c["id"]))
+        if fp:
+            imgs[c["id"]] = fp
     ct = ct_price(token, bp, c) if bp else None
     base = {"game": "db", "pid": pid, "cmName": (P.get(pid) or {}).get("name") if pid else None, "rev": False,
             **({"cmAprox": True} if aprox else {}),
@@ -631,10 +654,14 @@ def main(src, dst, existing=None, imgdir=None):
         pid, bp, why = cardmarket_id(c)
         if not pid and c.get("lang") == "Chino":
             why = "Cardmarket no vende cartas en chino"
+        ctset = c.get("setId") in CT_PK_SETS
+        if ctset:
+            why = None if pid else "sin producto en Cardmarket"
+            bp = bp or (ct_pk_blueprint(token, c, pid) if token else None)
         if why == "LEGEND_BOTTOM":
             pid = legend_bottom(P, _bottom[-1][0])
             why = None if pid else "no se encontró la mitad inferior en Cardmarket"
-        if token and pid and not bp:
+        if token and pid and not bp and not ctset:
             bp = ct_blueprint_by_cm(token, pid, c.get("setId"))
         ct = ct_price(token, bp, c)
         tid = LAST_TID[0] or ART_FROM.get((c.get("setId"), c.get("number")))
@@ -642,9 +669,13 @@ def main(src, dst, existing=None, imgdir=None):
         # Picture: keep the one already uploaded for this same card and language, else download it
         # to imgdir/<cardId>.webp; Claude uploads it as an artifact asset and writes its url as `img`.
         o = old.get(c["id"]) or {}
-        pic = {"tid": tid, "il": c.get("lang")}
-        if o.get("img") and o.get("tid") == tid and o.get("il") == c.get("lang"):
+        pic = {"tid": "ct%s" % bp if ctset and bp else tid, "il": c.get("lang")}
+        if o.get("img") and o.get("tid") == pic["tid"] and o.get("il") == c.get("lang"):
             pic["img"] = o["img"]
+        elif imgdir and ctset:
+            fp = bp and token and ct_image(token, CT_PK_SETS[c["setId"]], bp, str(Path(imgdir) / c["id"]))
+            if fp:
+                imgs[c["id"]] = fp
         elif imgdir and (tid or pid):
             fp = str(Path(imgdir) / (c["id"] + ".webp"))
             ok_img = tid and card_image(tid, c.get("lang"), fp)
