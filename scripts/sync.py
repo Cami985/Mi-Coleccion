@@ -59,7 +59,8 @@ def upload(user, card_id, fp):
 
 def sig(c):
     """What decides a card's price and picture (not its quantity): a change re-prices it."""
-    return "|".join(str(c.get(k) or "") for k in ("name", "setId", "number", "lang", "cmId", "reverse", "game")) + "|" + json.dumps(c.get("est") or {}, sort_keys=True)
+    return "|".join(str(c.get(k) or "") for k in ("name", "setId", "number", "lang", "cmId", "reverse", "game")) + "|" + json.dumps(c.get("est") or {}, sort_keys=True) + (
+        "|holo" if c.get("holo") else "")
 
 def price(user, cards, old):
     with tempfile.TemporaryDirectory() as tmp:

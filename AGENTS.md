@@ -41,6 +41,7 @@ Web **estática, sin paso de compilación**, publicada con **GitHub Pages** desd
 | `sets.js`, `cards.js` | Catálogo Pokémon (`SETS`, `CARDS`, `PRINTED`). Lo amplía solo la tarea «Catálogo» (desde TCGdex). Hay sets hechos a mano que TCGdex no tiene: `metal` (cartas metálicas) y `151c` (Collect 151, chino simplificado, de CardTrader; su precio e imagen salen de CardTrader según `CT_PK_SETS` en `scripts/refresh_prices.py`). |
 | `rb.js` | Catálogo Riftbound (`RB_SETS`, `RB_CARDS`, `RB_PRINTED`). |
 | `db.js` | Catálogo Dragon Ball Super (Masters y Fusion World, de CardTrader; ~15.000 cartas, ~230 KB comprimido). **No se carga con la página**: `loadDb()` lo descarga solo al abrir «Añadir/Editar carta» (si el juego elegido no es Pokémon ni Riftbound) y lo une a `SETS`/`CARDS`/`PRINTED`. Formato compacto: `DB_CARDS[setId] = [id, nombre, rareza (índice en DB_R), producto de Cardmarket o 0, blueprint de CardTrader]`; el número impreso es el id hasta `~`. |
+| `pka.js` | Colecciones Pokémon que no están en TCGdex en inglés: **japonesas y asiáticas** (y unas pocas solo francesas), de CardTrader (~530 sets, ~39.000 cartas, ~460 KB comprimido). Como `db.js`, **no se carga con la página**: `loadPa()` lo descarga al abrir «Añadir/Editar carta» de Pokémon. `PA_SETS = ["ct"+expansión de CardTrader, nombre, "", serie (Japón, China…), cartas, expansión, idioma por defecto]`, `PA_CARDS[setId] = [número impreso, nombre, producto de Cardmarket o 0, blueprint]`, `PA_SKIP` = expansiones ya revisadas que no van aquí. Lo amplía la tarea «Catálogo» (`asia()` en `scripts/catalogo.py`). Precio e imagen: `ct_pk_exp()` en `scripts/refresh_prices.py`. |
 | `vendor/supabase.js` | Cliente de Supabase (copia local). |
 | `img/` | Imágenes de la propia web. |
 | `scripts/` | Python y Node de las tareas automáticas (ver más abajo). |
@@ -55,7 +56,8 @@ Web **estática, sin paso de compilación**, publicada con **GitHub Pages** desd
 - **Tablas:**
   - `profiles` (`user_id`, `slug` = nombre de usuario, `public`): una fila por usuario.
   - `docs` (`user_id`, `coll`, `id`, `data` jsonb): `coll` es `cards` (cartas, las escribe el usuario), `prices` y `meta`
-    (precios e histórico, los escribe la tarea de precios con la clave secreta).
+    (precios e histórico, los escribe la tarea de precios con la clave secreta). Cada carta lleva `reverse` y `holo`
+    (acabado Holo reverse / Holo, casillas del formulario, solo Pokémon): cambian el precio que se busca.
   - `games`: es de la **web de juegos**, no de esta. No la toques desde aquí.
   - Bucket de Storage `img` (público, solo lectura): imágenes de las cartas; solo la tarea automática sube archivos.
 - **Seguridad (RLS):** cada usuario solo lee y escribe lo suyo. Nadie puede listar perfiles. Una colección pública solo se lee

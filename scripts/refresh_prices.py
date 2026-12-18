@@ -295,25 +295,40 @@ LAST_TID = [None]
 ART_FROM = {("metal", "4/102"): "base1-4", ("metal", "58/102"): "base1-58", ("metal", "122/172"): "swsh9-122", ("metal", "123/172"): "swsh9-123", ("metal", "205/165"): "sv03.5-205", ("metal", "106/167"): "sv06-106"}
 LAST_CARD = [{}]
 
-def pk_tp(card, reverse):
-    """TCGplayer price (USD market price, also in EUR) from TCGdex for this print, or None."""
+def finish(c):
+    """Finish of the copy: "reverse" (reverse holo), "holo" or "normal" (TCGdex variant types)."""
+    return "reverse" if c.get("reverse") else "holo" if c.get("holo") else "normal"
+
+def by_finish(vs, want):
+    """TCGdex variants of this finish first; for a normal copy the holo ones next (many cards only exist in holo),
+    and reverse last; for a holo or reverse copy, only variants of that finish."""
+    same = [v for v in vs if v.get("type") == want]
+    if want != "normal":
+        return same
+    return same + [v for v in vs if v.get("type") not in ("normal", "reverse")] + [v for v in vs if v.get("type") == "reverse"]
+
+def pk_tp(card, reverse, holo=False):
+    """TCGplayer price (USD market price, also in EUR) from TCGdex for this print and finish, or None."""
     fx = usd_eur()
     if not (card and fx):
         return None
+    want = "reverse" if reverse else "holo" if holo else "normal"
     vs = card.get("variants_detailed") or []
-    if vs:
-        # Per print: the variant of the same finish (reverse or not); for a normal copy any other finish will do.
-        pref = [v for v in vs if (v.get("type") == "reverse") == bool(reverse)] + ([] if reverse else vs)
-        tabs = [((v.get("pricing") or {}).get("tcgplayer") or {}) for v in pref]
-    else:
-        t = (card.get("pricing") or {}).get("tcgplayer") or {}
-        tabs = [{k: q for k, q in t.items() if ("reverse" in k.lower()) == bool(reverse)}]
-    for t in tabs:
-        for k, q in t.items():
-            usd = next((q[n] for n in ("marketPrice", "midPrice", "lowPrice") if (q.get(n) or 0) > 0), None) if isinstance(q, dict) else None
-            if usd:
-                return {"usd": usd, "eur": round(usd * fx, 2), "rate": fx, "variant": k, "src": "tcgdex",
-                        "pid": q.get("productId")}
+    # Price tables: those of the variants of this finish (per print), else the card's own one.
+    tabs = [((v.get("pricing") or {}).get("tcgplayer") or {}) for v in by_finish(vs, want)] if vs else []
+    tabs = [t for t in tabs if t] or [(card.get("pricing") or {}).get("tcgplayer") or {}]
+    # TCGplayer keys: normal, holofoil, reverse-holofoil / reverseHolofoil, 1stEditionHolofoil...
+    kind = lambda k: "reverse" if "reverse" in k.lower() else "holo" if "holo" in k.lower() else "normal"
+    order = {"reverse": ["reverse"], "holo": ["holo", "normal"], "normal": ["normal", "holo"]}[want]
+    for kd in order:
+        for t in tabs:
+            for k, q in t.items():
+                if not isinstance(q, dict) or kind(k) != kd:
+                    continue
+                usd = next((q[n] for n in ("marketPrice", "midPrice", "lowPrice") if (q.get(n) or 0) > 0), None)
+                if usd:
+                    return {"usd": usd, "eur": round(usd * fx, 2), "rate": fx, "variant": k, "src": "tcgdex",
+                            "pid": q.get("productId")}
     return None
 
 def cardmarket_id(c):
@@ -323,13 +338,15 @@ def cardmarket_id(c):
     card = fetch(TCGDEX + "/cards/" + urllib.parse.quote(tid)) or {} if tid else {}
     LAST_CARD[0] = card
     vs = card.get("variants_detailed") or []
-    pref = [v for v in vs if (v.get("type") == "reverse") == bool(c.get("reverse"))] + vs
+    pref = by_finish(vs, finish(c)) + vs
     bp = next(((v.get("thirdParty") or {}).get("cardtrader") for v in pref if (v.get("thirdParty") or {}).get("cardtrader")), None)
     if c.get("cmId"):
         return int(c["cmId"]), bp, None
     if not tid:
         return None, None, why
-    pid = ((card.get("pricing") or {}).get("cardmarket") or {}).get("idProduct")
+    # A holo print with its own Cardmarket product (some cards exist as normal and holo): use that one.
+    pid = next(((v.get("thirdParty") or {}).get("cardmarket") for v in by_finish(vs, finish(c)) if c.get("holo")
+                and (v.get("thirdParty") or {}).get("cardmarket")), None) or ((card.get("pricing") or {}).get("cardmarket") or {}).get("idProduct")
     if not pid:
         pid = next(((v.get("thirdParty") or {}).get("cardmarket") for v in vs if (v.get("thirdParty") or {}).get("cardmarket")), None)
     if pid and "LEGEND" in card.get("name", ""):
@@ -534,21 +551,28 @@ def ct_image(token, exp, bp, base):
     except Exception:
         return None
 
-# Pokémon sets that TCGdex does not have (setId in cards.js -> CardTrader expansion): the price and the picture
-# come from CardTrader (and Cardmarket through the card's cmId). "151c": Collect 151, Simplified Chinese.
+# Pokémon sets that TCGdex does not have: the price and the picture come from CardTrader (and Cardmarket through the
+# card's cmId). "151c" (Collect 151, Simplified Chinese) is in cards.js; the Japanese and other Asian sets are in pka.js
+# with setId "ct" + CardTrader expansion.
 CT_PK_SETS = {"151c": 4010}
 
+def ct_pk_exp(c):
+    sid = str(c.get("setId") or "")
+    return CT_PK_SETS.get(sid) or (int(sid[2:]) if re.match(r"^ct\d+$", sid) else None)
+
 def ct_pk_blueprint(token, c, pid):
-    """CardTrader blueprint of a card of a CT_PK_SETS set: by Cardmarket id, else by printed number (and name)."""
-    exp = CT_PK_SETS[c["setId"]]
-    bps = [b for b in ct_get(token, "/blueprints/export?expansion_id=%s" % exp) or []
-           if b.get("category_id") == 73 and "master ball" not in (b.get("name", "") + " " + str(b.get("version") or "")).lower()]
+    """CardTrader blueprint of a card of a CardTrader-only set: by Cardmarket id, else by printed number and name.
+    Master Ball / Poké Ball pattern prints of the same number go last (they are sold apart)."""
+    bps = [b for b in ct_get(token, "/blueprints/export?expansion_id=%s" % ct_pk_exp(c)) or [] if b.get("category_id") == 73]
     hit = next((b for b in bps if pid and pid in (b.get("card_market_ids") or [])), None)
-    if not hit:
-        num = norm(str(c.get("number") or "").split("/")[0])
-        same = [b for b in bps if norm((b.get("fixed_properties") or {}).get("collector_number")) == num]
-        hit = next((b for b in same if b.get("name", "").lower() == str(c.get("name", "")).lower()), None) or (same[0] if len(same) == 1 else None)
-    return hit["id"] if hit else None
+    if hit:
+        return hit["id"]
+    num = norm(str(c.get("number") or "").split("~")[0])
+    same = [b for b in bps if norm((b.get("fixed_properties") or {}).get("collector_number")) == num]
+    named = [b for b in same if b.get("name", "").lower() == str(c.get("name", "")).lower()] or same
+    pattern = lambda b: "ball" in (b.get("name", "") + " " + str(b.get("version") or "")).lower()
+    named.sort(key=lambda b: (pattern(b), b["id"]))
+    return named[0]["id"] if named and (len(same) == 1 or named is not same) else None
 
 def db_price(c, now, old, imgdir, imgs, token=None):
     """Dragon Ball Super price: Cardmarket sales (normal columns, or foil when a card only sells in foil), else the
@@ -654,7 +678,7 @@ def main(src, dst, existing=None, imgdir=None):
         pid, bp, why = cardmarket_id(c)
         if not pid and c.get("lang") == "Chino":
             why = "Cardmarket no vende cartas en chino"
-        ctset = c.get("setId") in CT_PK_SETS
+        ctset = bool(ct_pk_exp(c))
         if ctset:
             why = None if pid else "sin producto en Cardmarket"
             bp = bp or (ct_pk_blueprint(token, c, pid) if token else None)
@@ -665,7 +689,7 @@ def main(src, dst, existing=None, imgdir=None):
             bp = ct_blueprint_by_cm(token, pid, c.get("setId"))
         ct = ct_price(token, bp, c)
         tid = LAST_TID[0] or ART_FROM.get((c.get("setId"), c.get("number")))
-        tp = pk_tp(LAST_CARD[0] if tid else None, c.get("reverse"))
+        tp = pk_tp(LAST_CARD[0] if tid else None, c.get("reverse"), c.get("holo"))
         # Picture: keep the one already uploaded for this same card and language, else download it
         # to imgdir/<cardId>.webp; Claude uploads it as an artifact asset and writes its url as `img`.
         o = old.get(c["id"]) or {}
@@ -673,7 +697,7 @@ def main(src, dst, existing=None, imgdir=None):
         if o.get("img") and o.get("tid") == pic["tid"] and o.get("il") == c.get("lang"):
             pic["img"] = o["img"]
         elif imgdir and ctset:
-            fp = bp and token and ct_image(token, CT_PK_SETS[c["setId"]], bp, str(Path(imgdir) / c["id"]))
+            fp = bp and token and ct_image(token, ct_pk_exp(c), bp, str(Path(imgdir) / c["id"]))
             if fp:
                 imgs[c["id"]] = fp
         elif imgdir and (tid or pid):

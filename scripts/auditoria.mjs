@@ -18,7 +18,7 @@ const acciones = [];
 const accion = (id, texto) => { if (!acciones.some(a => a.id === id)) acciones.push({ id, texto }); };
 
 // 1. Code: every JS file must parse, the Python scripts must compile.
-for (const f of ["config.js", "sets.js", "cards.js", "rb.js", "db.js"]) {
+for (const f of ["config.js", "sets.js", "cards.js", "rb.js", "db.js", "pka.js"]) {
   try { execFileSync("node", ["--check", f], { stdio: "pipe" }); }
   catch (e) { errores.push(`\`${f}\` tiene un error de sintaxis: ${String(e.stderr).split("\n").slice(0, 3).join(" ")}`); }
 }

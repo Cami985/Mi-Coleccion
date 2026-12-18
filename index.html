@@ -120,7 +120,7 @@ form.f h2{grid-column:1/-1;margin:0}
 .grp[open]>summary::before{transform:rotate(45deg)}.grp .gn{display:block;font:600 18px "Space Grotesk",sans-serif;line-height:1.2}.grp .gv{font:600 18px "Space Grotesk",sans-serif;white-space:nowrap}
 .grp .gb{padding:4px 12px 12px}.grp .grid{padding-top:12px}#grpBtn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 @media(prefers-reduced-motion:reduce){.grp>summary::before{transition:none}}
-.f .chk{display:flex;gap:8px;align-items:center;font-weight:400}.f .chk input{min-height:auto;width:20px;height:20px}
+.f .chk{display:flex;gap:8px;align-items:center;font-weight:400}.f .fin{display:grid;gap:6px;align-content:end;padding-bottom:4px}.f .fin[hidden]{display:none}.f .chk input{min-height:auto;width:20px;height:20px}
 .f .btns{grid-column:1/-1;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 .err{grid-column:1/-1;color:var(--down);font-size:14px;min-height:1em;margin:0}
 #toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,140%);background:#17191e;color:#fff;border-radius:12px;padding:8px 8px 8px 16px;display:flex;gap:10px;align-items:center;transition:transform .25s;z-index:9;max-width:calc(100vw - 24px)}
@@ -506,6 +506,7 @@ main.band{z-index:2}
   <label>Idioma<select id="fLang"><option>Español</option><option>Inglés</option><option>Japonés</option><option>Francés</option><option>Alemán</option><option>Italiano</option><option>Portugués</option><option>Coreano</option><option>Chino</option></select></label>
   <label>Estado<select id="fCond"><option value="MT">Mint (MT)</option><option value="NM" selected>Near Mint (NM)</option><option value="EX">Excellent (EX)</option><option value="GD">Good (GD)</option><option value="LP">Light Played (LP)</option><option value="PL">Played (PL)</option><option value="PO">Poor (PO)</option></select></label>
   <label>Cantidad<input id="fQty" type="number" min="1" step="1" value="1" inputmode="numeric"></label>
+  <div class="fin" id="fFin"><label class="chk"><input type="checkbox" id="fHolo"><span>Holo</span></label><label class="chk"><input type="checkbox" id="fRev"><span>Holo reverse</span></label></div>
   <label class="w">Enlace o ID de Cardmarket <span style="font-weight:400">(solo para cartas especiales que no aparecen en la lista)</span><input id="fCm" autocomplete="off" placeholder="p. ej. 907953 o https://product-images.s3.cardmarket.com/…/907953.jpg"><span id="cmHint" class="cmhint"></span></label>
   <p class="err" id="fErr"></p>
   <div class="btns"><button type="button" id="cancelBtn">Cancelar</button><button class="pri" type="submit">Guardar</button></div>
@@ -658,7 +659,7 @@ function showNSugg(){const raw=fold($('fName').value.trim()).replace(/[’']/g,'
   $('nsugg').innerHTML=nHits.length?nHits.map((x,i)=>'<div role="option" data-i="'+i+'">'+nm(x.es)+(x.en&&fold(x.en).replace(/[^a-z0-9]/g,'')!==fold(x.es).replace(/[^a-z0-9]/g,'')?' <span class="meta">('+esc(x.en)+')</span>':'')+'<small>'+esc(x.st[1]+' · '+numOf(x)+' · '+x.st[3])+'</small></div>').join('')+(nHits.length===60?'<div class="none">Hay más: añade el número o más palabras para afinar.</div>':''):'<div class="none">No encuentro esa carta en la lista. Prueba con su número o con el nombre en inglés.</div>';
   $('nsugg').classList.add('on');$('fName').setAttribute('aria-expanded','true')}
 function hideNSugg(){$('nsugg').classList.remove('on');$('fName').setAttribute('aria-expanded','false')}
-function pickCard(i){const x=nHits[i];if(!x)return;$('fName').value=x.es;$('fSet').value=setLabel(x.st);$('fNum').value=numOf(x);$('fCm').value=x.cm||'';if(SLANG[x.st[0]])$('fLang').value=SLANG[x.st[0]];hideNSugg();$('fLang').focus()}
+function pickCard(i){const x=nHits[i];if(!x)return;$('fName').value=x.es;$('fSet').value=setLabel(x.st);$('fNum').value=numOf(x);$('fCm').value=x.cm||'';finVis(x.g);if(SLANG[x.st[0]]||x.st[6])$('fLang').value=SLANG[x.st[0]]||x.st[6];hideNSugg();$('fLang').focus()}
 $('fName').addEventListener('input',showNSugg);
 $('fName').addEventListener('blur',()=>setTimeout(hideNSugg,150));
 $('fName').addEventListener('keydown',e=>{if(!$('nsugg').classList.contains('on'))return;
@@ -680,7 +681,7 @@ function showCSugg(){const s=labelToSet.get($('fSet').value.trim());if(!s){hideC
   $('csugg').innerHTML=cHits.length?'<div class="none">'+esc(s[1])+(SUB.length?' + '+esc(SUB.map(o=>o[1].replace(s[1],'').trim()).join(', ')):'')+' · '+cHits.length+(cHits.length===tot?' cartas':' de '+tot+' cartas')+'</div>'+cHits.slice(0,400).map((x,i)=>'<div role="option" data-i="'+i+'"><span class="cnum">'+esc(numOf(x))+'</span>'+nm(x.es)+(x.st!==s?' <span class="meta">· '+esc(x.st[1].replace(s[1],'').trim())+'</span>':'')+(x.en&&fold(x.en).replace(/[^a-z0-9]/g,'')!==fold(x.es).replace(/[^a-z0-9]/g,'')?' <span class="meta">('+esc(x.en)+')</span>':'')+'</div>').join(''):(tot?'<div class="none">Ninguna carta de este set coincide.</div>':'<div class="none">No tengo la lista de cartas de este set.</div>');
   $('csugg').classList.add('on');$('fNum').setAttribute('aria-expanded','true')}
 function hideCSugg(){$('csugg').classList.remove('on');$('fNum').setAttribute('aria-expanded','false')}
-function pickSetCard(i){const x=cHits[i];if(!x)return;$('fSet').value=setLabel(x.st);$('fName').value=x.es;$('fNum').value=numOf(x);$('fCm').value=x.cm||'';hideCSugg();$('fLang').focus()}
+function pickSetCard(i){const x=cHits[i];if(!x)return;$('fSet').value=setLabel(x.st);$('fName').value=x.es;$('fNum').value=numOf(x);$('fCm').value=x.cm||'';finVis(x.g);if(SLANG[x.st[0]]||x.st[6])$('fLang').value=SLANG[x.st[0]]||x.st[6];hideCSugg();$('fLang').focus()}
 $('fNum').addEventListener('focus',showCSugg);$('fNum').addEventListener('input',showCSugg);
 $('fNum').addEventListener('blur',()=>setTimeout(hideCSugg,150));
 $('fNum').addEventListener('keydown',e=>{if(!$('csugg').classList.contains('on'))return;const O=[...$('csugg').querySelectorAll('[data-i]')];
@@ -745,7 +746,7 @@ const inGame=c=>GAME()==='all'||gameOf(c)===GAME();
 const setGame=g=>{ls.game=GAMES[g]?g:'all';const G=GAME(),ha=$('heroArt');document.documentElement.dataset.game=G;const tg=$('rbtag');
   if(tg)tg.innerHTML=G==='rb'?'Riftbound · League of Legends':G==='db'?'Dragon Ball Super Card Game':G==='all'?'<b>Pokémon</b> × <i>Riftbound</i> × <b>Dragon Ball</b>':'Pokémon TCG';
   if(ha){const src=G==='rb'?'img/rb-arte.svg':G==='db'?'img/db-arte.svg':G==='all'?'img/hero-todo.jpg':'img/hero-arte.jpg';if(ha.getAttribute('src')!==src){ha.src=src;ha.alt=G==='all'?'Ilustración que une Pokémon, el cristal de Riftbound y una esfera de Dragon Ball':G==='rb'?'Cristal hextech dentro de anillos de runas doradas sobre el cielo nocturno de Runeterra':G==='db'?'Esfera naranja con estrellas rojas sobre un cielo azul nocturno':'Ilustración de Charizard, Psyduck, Ivysaur y otros Pokémon en plena batalla'}}
-  document.title=G==='all'?'TCG':'TCG · '+GAMES[G];document.querySelectorAll('#gameSeg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.g===G)));if(G!=='pk'&&G!=='rb'&&$('dlg')&&$('dlg').open)loadDb()};
+  document.title=G==='all'?'TCG':'TCG · '+GAMES[G];document.querySelectorAll('#gameSeg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.g===G)));if(G!=='pk'&&G!=='rb'&&$('dlg')&&$('dlg').open)loadDb();if((G==='pk'||G==='all')&&$('dlg')&&$('dlg').open)loadPa()};
 const FLAGS={
 'Español':'<rect width="30" height="20" fill="#c60b1e"/><rect y="5" width="30" height="10" fill="#ffc400"/>',
 'Inglés':'<rect width="30" height="20" fill="#012169"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0L30 20M30 0L0 20" stroke="#c8102e" stroke-width="1.6"/><path d="M15 0v20M0 10h30" stroke="#fff" stroke-width="6"/><path d="M15 0v20M0 10h30" stroke="#c8102e" stroke-width="3.4"/>',
@@ -771,6 +772,7 @@ function buildFilt(){
   $('fCount').hidden=!n;$('fCount').textContent=n}
 // Special cards not yet checked against Cardmarket are only shown to their owner.
 const shown=c=>!(c.special&&!c.ver&&document.documentElement.classList.contains('ro'));
+const finTag=c=>c.reverse?' · Holo reverse':c.holo?' · Holo':'';
 const spTag=c=>c.special?(c.ver?' · Especial':' · Especial, pendiente de comprobar en Cardmarket'):'';
 function rows(){return [...cards.values()].filter(inGame).filter(inLang).filter(shown).map(c=>{const x=pick(c),u=x?x.v:null,q=+c.qty||1;const val=u==null?null:u*q;return{c,u,q,val,s:x?x.s:null}})}
 
@@ -822,7 +824,7 @@ function render(){
       return '<div class="tile"><button type="button" class="pic" data-v="'+esc(c.id)+'" aria-label="Ver '+esc(c.name)+' en grande">'+(im?'<img src="'+esc(im)+'" alt="'+esc(c.name)+'" loading="lazy">':'<span class="ph">'+esc(cut(c.name,40))+'</span>')
       +flagOf(c.lang)+(r.q>1?'<span class="qbadge">×'+r.q+'</span>':'')
       +(r.u!=null?'<span class="badge"'+(r.s&&r.s!=='cm'&&(m!=='tp'||r.s!=='tp')&&(m!=='lang'||r.s!=='ct')?' title="Precio de '+esc(SRCN[r.s])+'"':'')+'>'+esc(fmt(r.u))+(r.s&&r.s!=='cm'&&(m!=='tp'||r.s!=='tp')&&(m!=='lang'||r.s!=='ct')?' <small style="font-weight:400">'+esc(SRCN[r.s])+'</small>':'')+(()=>{const ch=change(c,m);return ch&&Math.abs(ch.u)>0.004?' <span style="color:'+(ch.u>0?'#7be0a2':'#ff9a90')+'">'+(ch.u>0?'▲':'▼')+'</span>':''})()+'</span>':'<span class="badge pend">'+(p&&!p.ok?'No encontrada':'Sin precio')+'</span>')+'</button>'
-      +'<div class="tn">'+nm(c.name)+'</div><div class="meta">'+esc(c.setName||'Set sin indicar')+(c.number?' · '+esc(c.number):'')+esc(spTag(c))+'</div>'
+      +'<div class="tn">'+nm(c.name)+'</div><div class="meta">'+esc(c.setName||'Set sin indicar')+(c.number?' · '+esc(c.number):'')+esc(finTag(c))+esc(spTag(c))+'</div>'
       +'<div class="acts">'+shops(c,p)+'<button class="lnk ico add" data-p="'+esc(c.id)+'" title="Añadir otra igual" aria-label="Añadir otra '+esc(c.name)+'"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/></svg></button><button class="lnk ico del" data-d="'+esc(c.id)+'" title="'+(c.qty>1?'Quitar una':'Quitar carta')+'" aria-label="'+(c.qty>1?'Quitar una ':'Quitar ')+esc(c.name)+'"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg></button>'+edB(c)+'</div></div>'}).join('')+'</div>';
   }
   return '<div class="scroll"><table class="stack"><thead><tr><th>Carta</th><th>Idioma · estado</th><th class="r">Cant.</th><th class="r">Precio / ud.</th><th class="r">Valor</th><th></th></tr></thead><tbody>'+L.map(r=>{
@@ -835,7 +837,7 @@ function render(){
     const fbk=r.s&&r.s!=='cm'&&!(m==='tp'&&r.s==='tp')&&!(m==='lang'&&r.s==='ct')?'<div class="meta" title="No tiene precio en Cardmarket">Precio de '+esc(SRCN[r.s])+'</div>':'';
     const pc=(r.u!=null?esc(fmt(r.u))+fbk:'<span class="pend">'+(p&&!p.ok?'No encontrada':'Pendiente')+'</span>')+chl+cml+(m==='tp'?'':tpl)+ctl;
     const link=linkOf(c,p),im=imgOf(p);
-    return '<tr><td><div class="cw">'+(im?'<button type="button" class="thb" data-v="'+esc(c.id)+'" aria-label="Ver '+esc(c.name)+' en grande"><img class="th" src="'+esc(im)+'" alt="" loading="lazy"></button>':'<div class="th"></div>')+'<div><div class="cn">'+nm(c.name)+'</div><div class="meta">'+esc(c.setName||'Set sin indicar')+(c.number?' · '+esc(c.number):'')+(c.reverse?' · Reverse':'')+esc(spTag(c))+'</div>'+(p&&p.ok&&p.cmName?'<div class="meta">Identificada como: '+esc(p.cmName)+'</div>':p&&!p.ok&&p.why?'<div class="meta">'+esc(p.why)+'</div>':'')+'</div></div></td>'
+    return '<tr><td><div class="cw">'+(im?'<button type="button" class="thb" data-v="'+esc(c.id)+'" aria-label="Ver '+esc(c.name)+' en grande"><img class="th" src="'+esc(im)+'" alt="" loading="lazy"></button>':'<div class="th"></div>')+'<div><div class="cn">'+nm(c.name)+'</div><div class="meta">'+esc(c.setName||'Set sin indicar')+(c.number?' · '+esc(c.number):'')+esc(finTag(c))+esc(spTag(c))+'</div>'+(p&&p.ok&&p.cmName?'<div class="meta">Identificada como: '+esc(p.cmName)+'</div>':p&&!p.ok&&p.why?'<div class="meta">'+esc(p.why)+'</div>':'')+'</div></div></td>'
     +'<td><span class="pill">'+flagOf(c.lang)+esc(c.lang)+'</span><span class="pill">'+esc(c.cond)+'</span></td>'
     +'<td class="r">'+r.q+'</td><td class="r">'+pc+'</td>'
     +'<td class="r"><b>'+(r.val!=null?esc(fmt(r.val)):'—')+'</b></td>'
@@ -891,17 +893,34 @@ function loadDb(){if(dbLoad)return dbLoad;dbLoad=new Promise(ok=>{const sc=docum
         const rows=DB_CARDS[st[0]]||[];C[st[0]]=rows.map(r=>[r[0],r[1],R[r[2]]||'']);const pr=P[st[0]]={};for(const r of rows)pr[r[0]]=[r[0].split('~')[0],r[3]||null]}
       CIDX=null;const a=document.activeElement;if(a&&a.id==='fName')showNSugg();else if(a&&a.id==='fSet')showSugg();else if(a&&a.id==='fNum')showCSugg()}catch(e){}ok(true)};
   sc.onerror=()=>{dbLoad=null;ok(false)};document.head.appendChild(sc)});return dbLoad}
+// Japanese and other Asian Pokémon sets (pka.js, ~460 KB, from CardTrader): same idea, loaded when adding or editing a
+// Pokémon card. PA_SETS: [id, name, "", series, cards, CardTrader expansion, default language]; PA_CARDS rows:
+// [printed number (~n for repeats), name, Cardmarket product or 0, CardTrader blueprint].
+let paLoad=null;
+const isPa=c=>/^ct\d+$/.test(String(c&&c.setId||''));
+function loadPa(){if(paLoad)return paLoad;paLoad=new Promise(ok=>{const sc=document.createElement('script');sc.src='pka.js?v='+(window.PA_VER||'1');sc.async=true;
+  sc.onload=()=>{try{const C=typeof CARDS==='object'&&CARDS?CARDS:(window.CARDS={}),P=typeof PRINTED==='object'&&PRINTED?PRINTED:(window.PRINTED={});
+      for(const st of PA_SETS){if(setById.has(st[0]))continue;SETS_.push(st);setById.set(st[0],st);labelToSet.set(setLabel(st),st);SIDX.push(fold(st.join(' ')));
+        const rows=PA_CARDS[st[0]]||[];C[st[0]]=rows.map(r=>[r[0],r[1]]);const pr=P[st[0]]={};for(const r of rows)pr[r[0]]=[r[0].split('~')[0],r[2]||null]}
+      CIDX=null;const a=document.activeElement;if(a&&a.id==='fName')showNSugg();else if(a&&a.id==='fSet')showSugg();else if(a&&a.id==='fNum')showCSugg()}catch(e){}ok(true)};
+  sc.onerror=()=>{paLoad=null;ok(false)};document.head.appendChild(sc)});return paLoad}
 function openDlg(c){
   if(GAME()!=='pk'&&GAME()!=='rb'||c&&gameOf(c)==='db')loadDb();
+  if(GAME()==='pk'||GAME()==='all'||isPa(c))loadPa();
   editing=c||null;$('dlgT').textContent=c?'Editar carta':'Añadir carta';$('fErr').textContent='';
   const s=c&&setById.get(c.setId);
   $('fName').value=c?c.name:'';$('fSet').value=c?(s?setLabel(s):c.setName||''):'';$('fNum').value=c?c.number||'':'';
   $('fLang').value=c?c.lang:(ls.lang||'Español');$('fCond').value=c?c.cond:'NM';$('fQty').value=c?c.qty:1;
   $('fCm').value=c&&c.cmId?c.cmId:'';cmHint();
+  $('fHolo').checked=!!(c&&c.holo);$('fRev').checked=!!(c&&c.reverse);finVis(c?gameOf(c):GAME());
   $('dlg').showModal();if(!matchMedia('(pointer: coarse)').matches)$('fName').focus();
 }
 $('addBtn').onclick=()=>{if(!db){toast('No se puede guardar: sin conexión con el almacenamiento.');return}openDlg()};
 $('cancelBtn').onclick=()=>$('dlg').close();
+// Finish (Pokémon only): normal, holo (the artwork shines) or reverse holo (the rest of the card shines). Only one.
+function finVis(g){$('fFin').hidden=g==='rb'||g==='db'}
+$('fHolo').onchange=()=>{if($('fHolo').checked)$('fRev').checked=false};
+$('fRev').onchange=()=>{if($('fRev').checked)$('fHolo').checked=false};
 
 // Cardmarket reference: a bare product id, or any link that carries it (image address, ?idProduct=).
 // The product page address (…/Products/Singles/Set/Card) has no id in it, so ask for the image address instead.
@@ -934,6 +953,7 @@ $('form').addEventListener('submit',async e=>{
   const cm=parseCm($('fCm').value);if(cm.msg){$('fErr').textContent=cm.msg;$('fCm').focus();return}
   const prev=editing;
   if((GAME()==='all'||GAME()==='db'||prev&&gameOf(prev)==='db')&&!(await loadDb()))return void($('fErr').textContent='No se pudo cargar la lista de cartas de Dragon Ball. Revisa la conexión y vuelve a intentarlo.');
+  if((GAME()==='all'||GAME()==='pk'||isPa(prev))&&!(await loadPa()))return void($('fErr').textContent='No se pudo cargar la lista de cartas japonesas y asiáticas. Revisa la conexión y vuelve a intentarlo.');
   // Only real cards: the name, set and number must be one card of the catalogue (pick it from the suggestions).
   // Exceptions: a card already saved whose name/set/number are not changed, or a set without card list with its Cardmarket id.
   const kept=prev&&name===prev.name&&st===(setById.get(prev.setId)?setLabel(setById.get(prev.setId)):prev.setName||'')&&$('fNum').value.trim()===String(prev.number||'');
@@ -946,7 +966,7 @@ $('form').addEventListener('submit',async e=>{
   if(hit){$('fName').value=hit.es;$('fNum').value=numOf(hit)}
   const S=hit?hit.st:s;
   const spec=special?{special:true}:kept&&prev.special?{special:true,...(prev.ver?{ver:true}:{})}:{};
-  const doc={game:S?setGameOf(S):(prev&&(prev.game==='rb'||prev.game==='db')?prev.game:(GAME()==='rb'||GAME()==='db'?GAME():'pk')),name:hit?hit.es:name,setId:S?S[0]:'',setName:S?(S[1]):st,number:hit?numOf(hit):$('fNum').value.trim(),lang:$('fLang').value,cond:$('fCond').value,qty,reverse:false,cmId:cm.id||null,added:prev?prev.added||Date.now():Date.now(),...spec};
+  const doc={game:S?setGameOf(S):(prev&&(prev.game==='rb'||prev.game==='db')?prev.game:(GAME()==='rb'||GAME()==='db'?GAME():'pk')),name:hit?hit.es:name,setId:S?S[0]:'',setName:S?(S[1]):st,number:hit?numOf(hit):$('fNum').value.trim(),lang:$('fLang').value,cond:$('fCond').value,qty,...(()=>{const pk=!$('fFin').hidden;return{reverse:pk&&$('fRev').checked,holo:pk&&$('fHolo').checked}})(),cmId:cm.id||null,added:prev?prev.added||Date.now():Date.now(),...spec};
   const ref=prev?db.collection('cards').doc(prev.id):db.collection('cards').doc();
   const same=prev&&['name','setId','number','lang','cmId','game'].every(k=>String(prev[k]??'')===String(doc[k]??''));
   if(same&&prev.quick)doc.quick=prev.quick;
