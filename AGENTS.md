@@ -46,6 +46,7 @@ Web **estática, sin paso de compilación**, publicada con **GitHub Pages** desd
 | `img/` | Imágenes de la propia web. |
 | `scripts/` | Python y Node de las tareas automáticas (ver más abajo). |
 | `supabase/` | SQL de la base de datos y la función del bot de Telegram. |
+| `CLAUDE.md`, `.claude/agents/` | Solo para Claude Code: reparto del trabajo entre modelos (subagentes `lector` y `programador`). Otros agentes, como Codex, pueden ignorarlos; las reglas del proyecto están en este archivo. |
 
 ## Supabase
 
@@ -151,6 +152,7 @@ También avisa de cada registro nuevo (con el email enmascarado, por ejemplo `c*
 ## Seguridad: estado y pendiente
 
 - **Decidido:** sin comprobación anti-bots (CAPTCHA) en los formularios; la persona dueña no la quiere. No la añadas sin preguntar.
+- **Decidido:** «Prevent use of leaked passwords» de Supabase sigue desactivado: solo existe en el plan Pro (de pago).
 - **Decidido:** nada de archivos falsos ni trampas en el repositorio para despistar a quien lo copie: confundirían a los agentes
   que lo mantienen. La protección es `LICENSE` (todos los derechos reservados) y, más adelante, el repositorio privado (`PENDIENTE.md`).
 
