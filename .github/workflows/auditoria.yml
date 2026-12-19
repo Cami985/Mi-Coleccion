@@ -57,7 +57,7 @@ jobs:
           url=$(gh api "repos/$repo/issues/$num/comments" -F body=@auditoria.md --jq .html_url)
           echo "url=$url" >> "$GITHUB_OUTPUT"
       - name: Enviar el informe por Telegram
-        if: github.ref == 'refs/heads/main' && env.TELEGRAM_TOKEN != '' && env.TELEGRAM_CHAT_ID != ''
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && env.TELEGRAM_TOKEN != '' && env.TELEGRAM_CHAT_ID != '' }}
         env:
           URL_INFORME: ${{ steps.informe.outputs.url }}
           URL_RUN: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}

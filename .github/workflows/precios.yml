@@ -19,8 +19,13 @@ permissions:
 
 jobs:
   precios:
+    # In forks the secrets do not exist: the job would only fail there.
+    if: github.repository == 'Cami985/tcg'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -31,10 +36,12 @@ jobs:
           SUPABASE_URL: https://ldjxonmaqorxgfcrdpfn.supabase.co
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           CARDTRADER_TOKEN: ${{ secrets.CARDTRADER_TOKEN }}
+          SCHEDULE: ${{ github.event.schedule }}
+          MODE: ${{ inputs.mode }}
         run: |
-          if [ -z "$SUPABASE_SECRET_KEY" ]; then echo "Falta el secreto SUPABASE_SECRET_KEY: no se actualiza nada"; exit 0; fi
+          if [ -z "$SUPABASE_SECRET_KEY" ]; then echo "Falta el secreto SUPABASE_SECRET_KEY: no se puede actualizar nada"; exit 1; fi
           [ -n "$CARDTRADER_TOKEN" ] || unset CARDTRADER_TOKEN
-          if [ "${{ github.event.schedule }}" = "47 * * * *" ] || [ "${{ inputs.mode }}" = "new" ]; then
+          if [ "$SCHEDULE" = "47 * * * *" ] || [ "$MODE" = "new" ]; then
             python -I scripts/sync.py --new
           else
             python -I scripts/sync.py
@@ -49,5 +56,16 @@ jobs:
             date -u +%Y-%m-%d > $f
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add $f && git commit -m "Mantener activa la tarea diaria" && git push
+            git add $f && git commit -m "Mantener activa la tarea diaria" && git pull --rebase && git push
           fi
+      - name: Avisar por Telegram si la tarea ha fallado
+        if: failure() && github.ref == 'refs/heads/main' && env.TELEGRAM_TOKEN != '' && env.TELEGRAM_CHAT_ID != ''
+        env:
+          URL_RUN: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          texto=$(printf '❌ Falló la tarea de Precios.\n\nLos precios anteriores siguen guardados.\nPulsa el botón para repetirla. Si vuelve a fallar, pásale este enlace a tu agente:\n%s' "$URL_RUN")
+          curl -sS -o /dev/null -w "Telegram: HTTP %{http_code}\n" --fail-with-body \
+            "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" --data-urlencode "text=${texto}" \
+            --data-urlencode 'reply_markup={"inline_keyboard":[[{"text":"💰 Repetir los precios","callback_data":"fix:precios"}]]}' \
+            -d disable_web_page_preview=true

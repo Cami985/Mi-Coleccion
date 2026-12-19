@@ -6,7 +6,7 @@ Usage:
   python scripts/sync.py --new      only cards that have no price yet (cheap; exits early if none)
   python scripts/sync.py --import DIR USER_ID SLUG   one-off: load cards/prices/meta JSON + images from DIR
 """
-import json, os, re, sys, tempfile, mimetypes, urllib.request, urllib.parse
+import json, os, re, sys, time, tempfile, mimetypes, urllib.error, urllib.request, urllib.parse
 from datetime import datetime, timezone
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
@@ -22,19 +22,38 @@ def api(method, path, body=None, headers=None, raw=None, ctype="application/json
     h.update(headers or {})
     data = raw if raw is not None else (json.dumps(body).encode() if body is not None else None)
     req = urllib.request.Request(URL + path, data=data, method=method, headers=h)
-    try:
-        with urllib.request.urlopen(req, timeout=120) as r:
-            t = r.read()
-            return json.loads(t) if t and r.headers.get("Content-Type", "").startswith("application/json") else None
-    except urllib.error.HTTPError as e:
-        raise SystemExit(f"{method} {path}: {e.code} {e.read()[:300]!r}")
+    for i in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                t = r.read()
+                return json.loads(t) if t and r.headers.get("Content-Type", "").startswith("application/json") else None
+        except urllib.error.HTTPError as e:
+            if (e.code == 429 or e.code >= 500) and i < 2:
+                time.sleep(3 * (i + 1))  # transient: retry
+                continue
+            raise RuntimeError(f"{method} {path[:200]}: {e.code} {e.read()[:300]!r}")
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            if i < 2:
+                time.sleep(3 * (i + 1))
+                continue
+            raise RuntimeError(f"{method} {path[:200]}: {e}")
+
+def paged(path):
+    """GET every row of a PostgREST query (path must carry a stable `order=`), page by page: the server caps each
+    response at max-rows (1000 by default), so a single big `limit` would silently truncate."""
+    rows, size = [], 1000
+    while True:
+        part = api("GET", path, headers={"Range-Unit": "items", "Range": f"{len(rows)}-{len(rows) + size - 1}"}) or []
+        rows += part
+        if len(part) < size:
+            return rows
 
 def docs(user, coll):
-    q = urllib.parse.urlencode({"select": "id,data", "user_id": "eq." + user, "coll": "eq." + coll, "limit": "10000"})
-    return {r["id"]: r["data"] for r in api("GET", "/rest/v1/docs?" + q)}
+    q = urllib.parse.urlencode({"select": "id,data", "user_id": "eq." + user, "coll": "eq." + coll, "order": "id"})
+    return {r["id"]: r["data"] for r in paged("/rest/v1/docs?" + q)}
 
 def users_with_cards():
-    rows = api("GET", "/rest/v1/docs?select=user_id&coll=eq.cards&limit=100000")
+    rows = paged("/rest/v1/docs?select=user_id,id&coll=eq.cards&order=user_id,id")
     return sorted({r["user_id"] for r in rows})
 
 def put(user, coll, items):
@@ -44,9 +63,15 @@ def put(user, coll, items):
         api("POST", "/rest/v1/docs?on_conflict=user_id,coll,id", rows[i:i + 200],
             {"Prefer": "resolution=merge-duplicates,return=minimal"})
 
+def quote(v):
+    """PostgREST list value: "..." with inner backslashes and quotes escaped."""
+    return '"' + str(v).replace("\\", "\\\\").replace('"', '\\"') + '"'
+
 def drop(user, coll, ids):
-    for k in ids:
-        q = urllib.parse.urlencode({"user_id": "eq." + user, "coll": "eq." + coll, "id": "eq." + k})
+    ids = list(ids)
+    for i in range(0, len(ids), 100):
+        q = urllib.parse.urlencode({"user_id": "eq." + user, "coll": "eq." + coll,
+                                    "id": "in.(" + ",".join(quote(k) for k in ids[i:i + 100]) + ")"})
         api("DELETE", "/rest/v1/docs?" + q, headers={"Prefer": "return=minimal"})
 
 def upload(user, card_id, fp):
@@ -62,14 +87,48 @@ def sig(c):
     return "|".join(str(c.get(k) or "") for k in ("name", "setId", "number", "lang", "cmId", "reverse", "game")) + "|" + json.dumps(c.get("est") or {}, sort_keys=True) + (
         "|holo" if c.get("holo") else "")
 
+def keep_old(cards, old, out):
+    """If a source failed during this run (rp.FAILED), a card that now has no price but had one before keeps its
+    previous document instead of being overwritten with an empty one; a failed CardTrader lookup keeps the old
+    CardTrader block. Totals are recomputed."""
+    if not rp.FAILED:
+        return
+    kept = 0
+    for cid, doc in out["prices"].items():
+        o = old.get(cid)
+        if not o or o.get("sig") != sig(cards[cid]):
+            continue  # card changed (or is new): the old price does not apply
+        if not rp.ref_value(doc)[0] and rp.ref_value(o)[0]:
+            out["prices"][cid] = o
+            kept += 1
+        elif (doc.get("ct") or {}).get("err") and o.get("ct") and not o["ct"].get("err"):
+            doc["ct"] = o["ct"]
+    if kept:
+        print(f"aviso: {kept} carta(s) conservan su precio anterior porque una fuente falló ({len(rp.FAILED)} fallo(s))")
+        ok = fail = 0
+        total = 0.0
+        for cid, doc in out["prices"].items():
+            v, _ = rp.ref_value(doc)
+            if v:
+                ok += 1
+                total += v * (cards[cid].get("qty") or 1)
+            else:
+                fail += 1
+        out.update(ok=ok, fail=fail, total_trend=round(total, 2))
+
 def price(user, cards, old):
     with tempfile.TemporaryDirectory() as tmp:
         src, dst, ex, imgdir = (os.path.join(tmp, n) for n in ("cards.json", "out.json", "old.json", "imgs"))
         os.mkdir(imgdir)
         json.dump([{"id": k, **v} for k, v in cards.items()], open(src, "w", encoding="utf8"), ensure_ascii=False)
         json.dump(old, open(ex, "w", encoding="utf8"), ensure_ascii=False)
+        rp.FAILED.clear()
+        for k in ("rb", "db"):  # a Riftbound / Dragon Ball guide that failed to download must be retried for the next user
+            if k in rp._cache and not rp._cache[k][0]:
+                del rp._cache[k]
         rp.main(src, dst, ex, imgdir)
         out = json.load(open(dst, encoding="utf8"))
+        keep_old(cards, old, out)
         for cid, doc in out["prices"].items():
             doc["sig"] = sig(cards[cid])
         for cid, fp in out.get("imgs", {}).items():
@@ -153,10 +212,23 @@ if __name__ == "__main__":
     if a and a[0] == "--import":
         do_import(*a[1:4])
     elif a and a[0] == "--new":
-        any_new = False
+        any_new, failed = False, []
         for u in users_with_cards():
-            any_new = new_only(u) or any_new
+            try:
+                any_new = new_only(u) or any_new
+            except (Exception, SystemExit) as e:  # rp.main exits when Cardmarket is down
+                print(f"ERROR con el usuario {u[:8]}: {e}", file=sys.stderr)
+                failed.append(u)
         print("nada nuevo" if not any_new else "hecho")
+        if failed:
+            sys.exit(f"Fallaron {len(failed)} usuario(s)")
     else:
+        failed = []
         for u in users_with_cards():
-            full(u)
+            try:
+                full(u)
+            except (Exception, SystemExit) as e:  # rp.main exits when Cardmarket is down
+                print(f"ERROR con el usuario {u[:8]}: {e}", file=sys.stderr)
+                failed.append(u)
+        if failed:
+            sys.exit(f"Fallaron {len(failed)} usuario(s)")

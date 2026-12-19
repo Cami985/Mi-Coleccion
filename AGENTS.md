@@ -70,6 +70,8 @@ Web **estática, sin paso de compilación**, publicada con **GitHub Pages** desd
   3. `supabase/validacion.sql`: trigger que impide guardar cartas inventadas o mal formadas (juegos `pk`, `rb` y `db`; nombre hasta 120 caracteres).
   4. `supabase/estadisticas.sql`: función `bot_estadisticas()` (solo números, solo para la clave secreta) para el bot.
   5. `supabase/aviso-registro.sql`: trigger en `auth.users` que avisa al bot cuando alguien se registra.
+  6. `supabase/limites.sql` (después de `validacion.sql`): máximo 20.000 cartas por usuario, id de carta de hasta 100 caracteres
+     y nombre de usuario con las mismas reglas que la web (restricciones `NOT VALID`: no se revisan las filas que ya existen).
 - **Si cambias la estructura de la base de datos,** añade o modifica un `.sql` en `supabase/` y dile a la persona dueña que lo ejecute.
   No puedes ejecutar SQL desde fuera: no hay clave de administración de la cuenta de Supabase.
 
@@ -77,10 +79,10 @@ Web **estática, sin paso de compilación**, publicada con **GitHub Pages** desd
 
 | Workflow | Cuándo | Qué hace |
 |---|---|---|
-| `precios.yml` («Precios») | Cada día ~06:17 (completa) y cada hora (solo cartas nuevas) | `scripts/sync.py` + `scripts/refresh_prices.py`: precios de Cardmarket (guía oficial; Dragon Ball usa la guía 13 y la imagen de CardTrader), TCGdex, TCGplayer (en euros con el cambio del BCE) y CardTrader. Una vez al mes hace un commit pequeño (`.ultima-actualizacion`) para que GitHub no pause las tareas programadas. |
-| `catalogo.yml` («Catálogo») | Lunes ~04:23 | `scripts/catalogo.py`: añade sets y cartas nuevos (Pokémon de TCGdex, Riftbound de dotgg, Dragon Ball de CardTrader con `CARDTRADER_TOKEN`). Solo añade, nunca cambia ni borra. |
+| `precios.yml` («Precios») | Cada día ~06:17 (completa) y cada hora (solo cartas nuevas) | `scripts/sync.py` + `scripts/refresh_prices.py`: precios de Cardmarket (guía oficial; Dragon Ball usa la guía 13 y la imagen de CardTrader), TCGdex, TCGplayer (en euros con el cambio del BCE) y CardTrader. Una vez al mes hace un commit pequeño (`.ultima-actualizacion`) para que GitHub no pause las tareas programadas. Lee las cartas por páginas de 1.000 (límite de Supabase); si una fuente falla, la carta conserva su precio anterior. Si falla en `main`, avisa por Telegram con botón para repetir. |
+| `catalogo.yml` («Catálogo») | Lunes ~04:23 | `scripts/catalogo.py`: añade sets y cartas nuevos (Pokémon de TCGdex, Riftbound de dotgg, Dragon Ball de CardTrader con `CARDTRADER_TOKEN`). Solo añade, nunca cambia ni borra. Si falla una parte, guarda las demás, sale en rojo y avisa por Telegram (en `main`). |
 | `auditoria.yml` («Auditoría semanal») | Lunes ~08:23 y a mano | Ver «Auditoría». |
-| `copia.yml` («Copia de seguridad») | Cada día ~03:41 y a mano | `scripts/copia.py`: copia de `profiles`, `docs`, `games`, las cuentas (sin contraseñas) y las imágenes del bucket `img`, **cifrada** con `BACKUP_PASSWORD` (el repositorio es público). Se guarda 30 días como «artifact» de la ejecución. Para abrirla: `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in copia-FECHA.tar.gz.enc \| tar xz`. Supabase gratis no hace copias propias. Si falla en `main`, avisa al momento por Telegram con un botón para repetirla. |
+| `copia.yml` («Copia de seguridad») | Cada día ~03:41 y a mano | `scripts/copia.py`: copia de `profiles`, `docs`, `games`, las cuentas (sin contraseñas) y las imágenes del bucket `img`, **cifrada** con `BACKUP_PASSWORD` (el repositorio es público). Se guarda 30 días como «artifact» de la ejecución. Para abrirla: `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in copia-FECHA.tar.gz.enc \| tar xz`. Supabase gratis no hace copias propias. Para restaurarla: `scripts/restaurar.py` (por defecto solo simula; escribe con `--aplicar`; ver `--help`). Si falla en `main`, avisa al momento por Telegram con un botón para repetirla. |
 | `bot-telegram.yml` («Configurar bot de Telegram») | Solo a mano | Conecta el bot con la función de Supabase y pone el menú de órdenes. Con «Solo comprobar» no cambia nada: muestra el estado de la conexión y hace una prueba. |
 
 **Secretos del repositorio** (Settings → Secrets and variables → Actions). Solo se listan los nombres:

@@ -11,6 +11,7 @@ if(t!=="light"&&t!=="dark")t=window.matchMedia&&matchMedia("(prefers-color-schem
 var st=null;try{st=localStorage.getItem("tcg-style")}catch(e){}document.documentElement.dataset.style=["pokemon","tcg","dbz"].indexOf(st)>=0?st:"graphite";
 document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==="light"?"#ececf0":"#050506"})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
 /* VOICE: a collector's ledger, cheerful but exact about money.
@@ -302,6 +303,8 @@ dialog h2[tabindex="-1"]:focus{outline:none}
 .grid.small .tile .acts{display:flex;flex-wrap:nowrap;justify-content:space-between;gap:0;margin-top:2px}
 .grid.small .tile .acts :is(.lnk.ico,.shops>summary){min-width:0;width:26px;min-height:32px;padding:0;justify-content:center}
 .grid.small .tile .acts svg{width:18px;height:18px}.grid.small .shops>summary::after{display:none}
+/* Touch screens: 2x2 buttons so each one has at least 40px of tap area (desktop keeps the compact row) */
+@media(pointer:coarse){.grid.small .tile .acts{flex-wrap:wrap}.grid.small .tile .acts :is(.lnk.ico,.shops>summary){flex:1 1 44%;width:auto;min-width:40px;min-height:40px}}
 /* Theme switch (header and landing): knob on the left = light, on the right = dark */
 button.themeBtn,.acct button.themeBtn{position:relative;width:60px;min-height:0;height:32px;padding:0;border-radius:999px;flex:none;background:rgb(255 255 255/.08);border:1px solid rgb(255 255 255/.18)}
 .themeBtn .sw-ico{position:absolute;top:50%;display:grid;place-items:center;width:24px;height:24px;margin-top:-12px;color:var(--mute);transition:color .2s}
@@ -420,7 +423,7 @@ main.band{z-index:2}
 .acct button{min-height:34px;padding:0 14px;font-size:13px}
 #loginDlg form{padding:22px;display:grid;gap:12px}#loginDlg h2{margin:0}#loginDlg label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 #loginDlg .btns{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}#loginMsg{min-height:1.2em;margin:0;font-size:14px;color:var(--mute)}
-</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+</style><script>(function(){let raf=0;const fix=()=>{raf=0;for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}};new MutationObserver(()=>{if(!raf)raf=requestAnimationFrame(fix)}).observe(document,{childList:true,subtree:true})})()</script></head>
 <body>
 <section id="landing" hidden><div class="lcorner"><details class="stylePick lpick"><summary aria-label="Estilo de la web" title="Estilo"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10.5" cy="7.2" r="1.2" fill="currentColor"/><circle cx="15" cy="7.5" r="1.2" fill="currentColor"/></svg></summary><div class="smenu" role="menu"><p>Estilo</p><button type="button" role="menuitemradio" data-st="graphite"><span class="swatch sw-graphite" aria-hidden="true"></span>Grafito</button><button type="button" role="menuitemradio" data-st="pokemon"><span class="swatch sw-pokemon" aria-hidden="true"></span>Pokémon</button><button type="button" role="menuitemradio" data-st="tcg"><span class="swatch sw-tcg" aria-hidden="true"></span>TCG</button><button type="button" role="menuitemradio" data-st="dbz"><span class="swatch sw-dbz" aria-hidden="true"></span>Dragon Ball</button></div></details><button type="button" class="themeBtn" role="switch" aria-label="Tema oscuro" title="Tema claro / oscuro"><span class="sw-ico sw-sun" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg></span><span class="sw-ico sw-moon" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></span><span class="sw-knob" aria-hidden="true"></span></button></div><div class="lbox">
   <span class="rbtag">Pokémon · Riftbound</span>
@@ -433,7 +436,7 @@ main.band{z-index:2}
 <header class="band hero"><div class="acct" id="acct"><span id="acctWho"></span><details class="stylePick"><summary aria-label="Estilo de la web" title="Estilo"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10.5" cy="7.2" r="1.2" fill="currentColor"/><circle cx="15" cy="7.5" r="1.2" fill="currentColor"/></svg></summary><div class="smenu" role="menu"><p>Estilo</p><button type="button" role="menuitemradio" data-st="graphite"><span class="swatch sw-graphite" aria-hidden="true"></span>Grafito</button><button type="button" role="menuitemradio" data-st="pokemon"><span class="swatch sw-pokemon" aria-hidden="true"></span>Pokémon</button><button type="button" role="menuitemradio" data-st="tcg"><span class="swatch sw-tcg" aria-hidden="true"></span>TCG</button><button type="button" role="menuitemradio" data-st="dbz"><span class="swatch sw-dbz" aria-hidden="true"></span>Dragon Ball</button></div></details><button type="button" class="themeBtn" role="switch" aria-label="Tema oscuro" title="Tema claro / oscuro"><span class="sw-ico sw-sun" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg></span><span class="sw-ico sw-moon" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></span><span class="sw-knob" aria-hidden="true"></span></button><button type="button" id="acctBtn2" hidden>Perfil</button><button type="button" id="acctBtn">Entrar</button></div><div class="in hgrid">
   <div>
     <h1 class="word">TCG</h1><p class="who" id="whoLine"></p><span class="rbtag" id="rbtag">Riftbound · League of Legends</span>
-    <p class="sub" id="status">Conectando con tu colección…</p>
+    <p class="sub" id="status" role="status" aria-live="polite">Conectando con tu colección…</p>
     <div class="seg gamesel" id="gameSeg" role="group" aria-label="Juego"><button type="button" data-g="all">Todo</button><button type="button" data-g="pk">Pokémon</button><button type="button" data-g="rb">Riftbound</button><button type="button" data-g="db">Dragon Ball</button></div>
     <div class="tag">
       <div class="lbl" id="metricLbl">Valor en Cardmarket (media 7 días)</div>
@@ -537,26 +540,33 @@ const WANT=(new URLSearchParams(location.search).get('u')||'').toLowerCase().rep
 const sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,detectSessionInUrl:true},global:{headers:{'x-tcg-user':/^[a-z0-9_-]{1,40}$/.test(WANT)?WANT:''}}});
 let OWNER=null,ME=null;const subs=[];
 const newId=()=>{const a='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',r=crypto.getRandomValues(new Uint8Array(20));return Array.from(r,x=>a[x%62]).join('')};
-async function pull(coll,id){let q=sb.from('docs').select('id,data').eq('user_id',OWNER).eq('coll',coll);if(id)q=q.eq('id',id);const {data,error}=await q.limit(5000);if(error)throw error;return data||[]}
+// Supabase returns at most 1000 rows per request, so a whole collection is read in pages of 1000 (ordered by id so pages never overlap).
+async function pull(coll,id){const mk=()=>{const q=sb.from('docs').select('id,data').eq('user_id',OWNER).eq('coll',coll);return id?q.eq('id',id):q};
+  if(id){const {data,error}=await mk().limit(1);if(error)throw error;return data||[]}
+  const out=[];for(let f=0;;f+=1000){const {data,error}=await mk().order('id').range(f,f+999);if(error)throw error;const r=data||[];for(const x of r)out.push(x);if(r.length<1000)break}return out}
 function snapOf(rows){const docs=rows.map(r=>({id:r.id,data:()=>r.data}));return {docs,size:docs.length,metadata:{fromCache:false}}}
-async function refresh(){for(const s of subs){try{const rows=await pull(s.coll,s.id);if(s.id){const r=rows[0];s.cb({exists:!!r,data:()=>r?r.data:undefined,metadata:{fromCache:false}})}else s.cb(snapOf(rows))}catch(e){s.err&&s.err(e)}}}
+// Only one refresh runs at a time; calls that arrive meanwhile are merged into exactly one more run afterwards, so results are always applied in order.
+let rfBusy=false,rfAgain=false;
+async function refresh(){if(rfBusy){rfAgain=true;return}rfBusy=true;
+  try{await 0;/* let the other subscriptions register in the same tick */do{rfAgain=false;for(const s of subs){try{const rows=await pull(s.coll,s.id);if(s.id){const r=rows[0];s.cb({exists:!!r,data:()=>r?r.data:undefined,metadata:{fromCache:false}})}else s.cb(snapOf(rows))}catch(e){s.err&&s.err(e)}}}while(rfAgain)}
+  finally{rfBusy=false}}
 const kick=()=>{let n=0;const t=setInterval(()=>{refresh();if(++n>=8)clearInterval(t)},45000)};
 function docRef(coll,id){return {id,
   set:async body=>{const {error}=await sb.from('docs').upsert({user_id:OWNER,coll,id,data:body,updated_at:new Date().toISOString()});if(error)throw error;refresh()},
   delete:async()=>{const {error}=await sb.from('docs').delete().eq('user_id',OWNER).eq('coll',coll).eq('id',id);if(error)throw error;refresh()},
   onSnapshot:(cb,err)=>{subs.push({coll,id,cb,err});refresh()}}}
-const DB={collection:coll=>({doc:id=>docRef(coll,id||newId()),onSnapshot:(cb,err)=>{subs.push({coll,cb,err});pull(coll).then(r=>cb(snapOf(r))).catch(e=>err&&err(e))}}),
+const DB={collection:coll=>({doc:id=>docRef(coll,id||newId()),onSnapshot:(cb,err)=>{subs.push({coll,cb,err});refresh()}}),
   doc:path=>{const [c,i]=path.split('/');return docRef(c,i)}};
 // Base folder of the site (/ on tcgtracker.es, /tcg/ on github.io). /<user> does not exist on GitHub Pages: 404.html sends it here as ?u=<user>.
 const BASE=location.pathname.replace(/[^/]*$/,'');const SLUG_RE=/^[a-z0-9][a-z0-9_-]{2,19}$/;const RESERVED=['entrar','index','404','img','vendor','scripts','supabase'];
 let MYPROF=null;
 // Exact user name -> {user_id, slug} of a public collection. The function only answers exact names, so nobody can list users.
 async function findUser(v){const r=await sb.rpc('profile_by_slug',{s:v});if(!r.error)return (r.data||[])[0]||null;
-  const {data}=await sb.from('profiles').select('user_id,slug').eq('slug',v).maybeSingle();return data||null}
+  const {data,error}=await sb.from('profiles').select('user_id,slug').eq('slug',v).maybeSingle();if(error)throw error;return data||null}
 async function openDb(){
   wireAcct();
   const {data:{session}}=await sb.auth.getSession();ME=session?session.user:null;
-  if(ME){const {data}=await sb.from('profiles').select('slug,public').eq('user_id',ME.id).maybeSingle();MYPROF=data||null}
+  if(ME){const {data,error}=await sb.from('profiles').select('slug,public').eq('user_id',ME.id).maybeSingle();if(error)throw error;MYPROF=data||null}
   const want=WANT;
   byId('acctWho').textContent=ME?(MYPROF&&MYPROF.slug?'@'+MYPROF.slug:(ME.email||'')):'';byId('acctBtn').textContent=ME?'Salir':'Entrar';
   byId('acctBtn2').hidden=!ME;if(ME&&!(MYPROF&&MYPROF.slug)){byId('acctBtn2').textContent='Elige tu usuario';byId('acctBtn2').classList.add('need')}
@@ -578,9 +588,10 @@ function wireLanding(){const q=byId('uQ');
   // Only go to the collection if that exact user exists and is public; otherwise stay here and say so.
   byId('uForm').addEventListener('submit',async e=>{e.preventDefault();const v=q.value.trim().toLowerCase().replace(/^@/,'');if(!v)return;
     btn.disabled=true;msg.textContent='';
-    let u=null;try{u=SLUG_RE.test(v)?await findUser(v):null}catch(err){}
+    let u=null,bad=false;try{u=SLUG_RE.test(v)?await findUser(v):null}catch(err){console.error(err);bad=true}
     btn.disabled=false;
-    if(u&&u.slug)location.href=BASE+encodeURIComponent(u.slug);
+    if(bad){msg.textContent='No se pudo conectar. Comprueba tu conexión e inténtalo de nuevo.';q.focus()}
+    else if(u&&u.slug)location.href=BASE+encodeURIComponent(u.slug);
     else{msg.textContent='No se encuentra ese nombre de usuario.';q.setAttribute('aria-invalid','true');q.focus()}});
 }
 /* account dialog */
@@ -628,16 +639,18 @@ const labelToSet=new Map(SETS_.map(s=>[setLabel(s),s]));
 const fold=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const SIDX=SETS_.map(s=>fold(s.join(' ')));
 let sAct=-1,sHits=[];
+// Marks option idx as the active one (visual class + aria-selected + aria-activedescendant on the input).
+function setActOpt(inp,box,idx){const O=[...box.querySelectorAll('[role=option]')];O.forEach((d,i)=>{d.classList.toggle('act',i===idx);d.setAttribute('aria-selected',String(i===idx))});if(O[idx]){inp.setAttribute('aria-activedescendant',O[idx].id);O[idx].scrollIntoView({block:'nearest'})}else inp.removeAttribute('aria-activedescendant')}
 function showSugg(){const q=fold($('fSet').value.trim()).split(/\s+/).filter(Boolean);
   sHits=SETS_.filter((s,i)=>(GAME()==='all'||setGameOf(s)===GAME())&&q.every(w=>SIDX[i].includes(w))).slice(0,80);sAct=-1;
-  $('sugg').innerHTML=sHits.length?sHits.map((s,i)=>'<div role="option" data-i="'+i+'">'+esc(s[1])+'<small>'+esc((s[2]?s[2]+' · ':'')+s[3]+' · '+s[4]+' cartas')+'</small></div>').join(''):'<div class="none">Ningún set coincide.</div>';
-  $('sugg').classList.add('on');$('fSet').setAttribute('aria-expanded','true')}
-function hideSugg(){$('sugg').classList.remove('on');$('fSet').setAttribute('aria-expanded','false')}
+  $('sugg').innerHTML=sHits.length?sHits.map((s,i)=>'<div role="option" id="so'+i+'" aria-selected="false" data-i="'+i+'">'+esc(s[1])+'<small>'+esc((s[2]?s[2]+' · ':'')+s[3]+' · '+s[4]+' cartas')+'</small></div>').join(''):'<div class="none">Ningún set coincide.</div>';
+  $('sugg').classList.add('on');$('fSet').setAttribute('aria-expanded','true');$('fSet').removeAttribute('aria-activedescendant')}
+function hideSugg(){$('sugg').classList.remove('on');$('fSet').setAttribute('aria-expanded','false');$('fSet').removeAttribute('aria-activedescendant')}
 function pickSet(i){const s=sHits[i];if(!s)return;$('fSet').value=setLabel(s);hideSugg();$('fNum').value='';$('fNum').focus();showCSugg()}
 $('fSet').addEventListener('focus',showSugg);$('fSet').addEventListener('input',showSugg);
 $('fSet').addEventListener('blur',()=>setTimeout(hideSugg,150));
 $('fSet').addEventListener('keydown',e=>{if(!$('sugg').classList.contains('on'))return;
-  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sAct=Math.max(0,Math.min(sHits.length-1,sAct+(e.key==='ArrowDown'?1:-1)));[...$('sugg').children].forEach((d,i)=>d.classList.toggle('act',i===sAct));$('sugg').children[sAct]?.scrollIntoView({block:'nearest'})}
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sAct=Math.max(0,Math.min(sHits.length-1,sAct+(e.key==='ArrowDown'?1:-1)));setActOpt($('fSet'),$('sugg'),sAct)}
   else if(e.key==='Enter'&&sAct>=0){e.preventDefault();pickSet(sAct)}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();hideSugg()}});
 $('sugg').addEventListener('mousedown',e=>e.preventDefault());
 $('sugg').addEventListener('click',e=>{const d=e.target.closest('[data-i]');if(d)pickSet(+d.dataset.i)});
@@ -656,14 +669,14 @@ function showNSugg(){const raw=fold($('fName').value.trim()).replace(/[’']/g,'
   const z=t=>t.replace(/^0+/,'')||'0',nz=t=>fold(t).replace(/^([a-z]*)0*(\d)/,'$1$2');
   const numHit=(x,o)=>{const pn=x.p?x.p.split('/'):null;if(pn&&z(pn[0])===o.n&&(!o.tot||+pn[1]===o.tot))return true;return o.tot?(/^\d+$/.test(x.n)&&z(x.n)===o.n&&+x.st[4]===o.tot):(z(x.n)===o.n||z(x.n.replace(/^\D+/,''))===o.n&&/^\D+\d+$/.test(x.n))};
   nHits=cardIdx().filter(x=>(GAME()==='all'||x.g===GAME())&&words.every(w=>x.k.split(/[\s\-.']+/).some(t=>t.startsWith(w))||x.k.includes(w)||nz(x.n)===nz(w)||x.sk.split(/[\s\-.'()]+/).some(t=>t.startsWith(w)))&&nums.every(o=>numHit(x,o)));const sq=fold(words.join(' ')),rk=x=>fold(x.es).startsWith(sq)||fold(x.en).startsWith(sq)?0:words.some(w=>x.k.includes(w))?1:2;nHits=nHits.map((x,i)=>[words.length?rk(x):0,i,x]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(a=>a[2]).slice(0,60);nAct=-1;
-  $('nsugg').innerHTML=nHits.length?nHits.map((x,i)=>'<div role="option" data-i="'+i+'">'+nm(x.es)+(x.en&&fold(x.en).replace(/[^a-z0-9]/g,'')!==fold(x.es).replace(/[^a-z0-9]/g,'')?' <span class="meta">('+esc(x.en)+')</span>':'')+'<small>'+esc(x.st[1]+' · '+numOf(x)+' · '+x.st[3])+'</small></div>').join('')+(nHits.length===60?'<div class="none">Hay más: añade el número o más palabras para afinar.</div>':''):'<div class="none">No encuentro esa carta en la lista. Prueba con su número o con el nombre en inglés.</div>';
-  $('nsugg').classList.add('on');$('fName').setAttribute('aria-expanded','true')}
-function hideNSugg(){$('nsugg').classList.remove('on');$('fName').setAttribute('aria-expanded','false')}
+  $('nsugg').innerHTML=nHits.length?nHits.map((x,i)=>'<div role="option" id="no'+i+'" aria-selected="false" data-i="'+i+'">'+nm(x.es)+(x.en&&fold(x.en).replace(/[^a-z0-9]/g,'')!==fold(x.es).replace(/[^a-z0-9]/g,'')?' <span class="meta">('+esc(x.en)+')</span>':'')+'<small>'+esc(x.st[1]+' · '+numOf(x)+' · '+x.st[3])+'</small></div>').join('')+(nHits.length===60?'<div class="none">Hay más: añade el número o más palabras para afinar.</div>':''):'<div class="none">No encuentro esa carta en la lista. Prueba con su número o con el nombre en inglés.</div>';
+  $('nsugg').classList.add('on');$('fName').setAttribute('aria-expanded','true');$('fName').removeAttribute('aria-activedescendant')}
+function hideNSugg(){$('nsugg').classList.remove('on');$('fName').setAttribute('aria-expanded','false');$('fName').removeAttribute('aria-activedescendant')}
 function pickCard(i){const x=nHits[i];if(!x)return;$('fName').value=x.es;$('fSet').value=setLabel(x.st);$('fNum').value=numOf(x);$('fCm').value=x.cm||'';finVis(x.g);if(SLANG[x.st[0]]||x.st[6])$('fLang').value=SLANG[x.st[0]]||x.st[6];hideNSugg();$('fLang').focus()}
-$('fName').addEventListener('input',showNSugg);
+let nT;$('fName').addEventListener('input',()=>{clearTimeout(nT);nT=setTimeout(()=>{if(document.activeElement===$('fName'))showNSugg()},150)});
 $('fName').addEventListener('blur',()=>setTimeout(hideNSugg,150));
 $('fName').addEventListener('keydown',e=>{if(!$('nsugg').classList.contains('on'))return;
-  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();nAct=Math.max(0,Math.min(nHits.length-1,nAct+(e.key==='ArrowDown'?1:-1)));[...$('nsugg').children].forEach((d,i)=>d.classList.toggle('act',i===nAct));$('nsugg').children[nAct]?.scrollIntoView({block:'nearest'})}
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();nAct=Math.max(0,Math.min(nHits.length-1,nAct+(e.key==='ArrowDown'?1:-1)));setActOpt($('fName'),$('nsugg'),nAct)}
   else if(e.key==='Enter'&&nAct>=0){e.preventDefault();pickCard(nAct)}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();hideNSugg()}});
 $('nsugg').addEventListener('mousedown',e=>e.preventDefault());
 $('nsugg').addEventListener('click',e=>{const d=e.target.closest('[data-i]');if(d)pickCard(+d.dataset.i)});
@@ -678,14 +691,14 @@ function showCSugg(){const s=labelToSet.get($('fSet').value.trim());if(!s){hideC
   const SUB=subSets(s),inS=x=>x.st===s||SUB.includes(x.st);
   cHits=cardIdx().filter(x=>inS(x)&&q.every(w=>{const n=w.split('/')[0];return /^\d+$/.test(n)?z(x.n).startsWith(z(n))||x.n.startsWith(n)||(x.p&&z(x.p.split('/')[0]).startsWith(z(n))):fold(x.n).startsWith(w)||fold(x.n).replace(/^([a-z]*)0*(\d)/,'$1$2').startsWith(w.replace(/^([a-z]*)0*(\d)/,'$1$2'))||x.k.includes(w)}));cAct=-1;
   const tot=cardIdx().filter(inS).length;
-  $('csugg').innerHTML=cHits.length?'<div class="none">'+esc(s[1])+(SUB.length?' + '+esc(SUB.map(o=>o[1].replace(s[1],'').trim()).join(', ')):'')+' · '+cHits.length+(cHits.length===tot?' cartas':' de '+tot+' cartas')+'</div>'+cHits.slice(0,400).map((x,i)=>'<div role="option" data-i="'+i+'"><span class="cnum">'+esc(numOf(x))+'</span>'+nm(x.es)+(x.st!==s?' <span class="meta">· '+esc(x.st[1].replace(s[1],'').trim())+'</span>':'')+(x.en&&fold(x.en).replace(/[^a-z0-9]/g,'')!==fold(x.es).replace(/[^a-z0-9]/g,'')?' <span class="meta">('+esc(x.en)+')</span>':'')+'</div>').join(''):(tot?'<div class="none">Ninguna carta de este set coincide.</div>':'<div class="none">No tengo la lista de cartas de este set.</div>');
-  $('csugg').classList.add('on');$('fNum').setAttribute('aria-expanded','true')}
-function hideCSugg(){$('csugg').classList.remove('on');$('fNum').setAttribute('aria-expanded','false')}
+  $('csugg').innerHTML=cHits.length?'<div class="none">'+esc(s[1])+(SUB.length?' + '+esc(SUB.map(o=>o[1].replace(s[1],'').trim()).join(', ')):'')+' · '+cHits.length+(cHits.length===tot?' cartas':' de '+tot+' cartas')+'</div>'+cHits.slice(0,400).map((x,i)=>'<div role="option" id="co'+i+'" aria-selected="false" data-i="'+i+'"><span class="cnum">'+esc(numOf(x))+'</span>'+nm(x.es)+(x.st!==s?' <span class="meta">· '+esc(x.st[1].replace(s[1],'').trim())+'</span>':'')+(x.en&&fold(x.en).replace(/[^a-z0-9]/g,'')!==fold(x.es).replace(/[^a-z0-9]/g,'')?' <span class="meta">('+esc(x.en)+')</span>':'')+'</div>').join(''):(tot?'<div class="none">Ninguna carta de este set coincide.</div>':'<div class="none">No tengo la lista de cartas de este set.</div>');
+  $('csugg').classList.add('on');$('fNum').setAttribute('aria-expanded','true');$('fNum').removeAttribute('aria-activedescendant')}
+function hideCSugg(){$('csugg').classList.remove('on');$('fNum').setAttribute('aria-expanded','false');$('fNum').removeAttribute('aria-activedescendant')}
 function pickSetCard(i){const x=cHits[i];if(!x)return;$('fSet').value=setLabel(x.st);$('fName').value=x.es;$('fNum').value=numOf(x);$('fCm').value=x.cm||'';finVis(x.g);if(SLANG[x.st[0]]||x.st[6])$('fLang').value=SLANG[x.st[0]]||x.st[6];hideCSugg();$('fLang').focus()}
 $('fNum').addEventListener('focus',showCSugg);$('fNum').addEventListener('input',showCSugg);
 $('fNum').addEventListener('blur',()=>setTimeout(hideCSugg,150));
 $('fNum').addEventListener('keydown',e=>{if(!$('csugg').classList.contains('on'))return;const O=[...$('csugg').querySelectorAll('[data-i]')];
-  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();cAct=Math.max(0,Math.min(O.length-1,cAct+(e.key==='ArrowDown'?1:-1)));O.forEach((d,i)=>d.classList.toggle('act',i===cAct));O[cAct]?.scrollIntoView({block:'nearest'})}
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();cAct=Math.max(0,Math.min(O.length-1,cAct+(e.key==='ArrowDown'?1:-1)));setActOpt($('fNum'),$('csugg'),cAct)}
   else if(e.key==='Enter'&&cAct>=0){e.preventDefault();pickSetCard(cAct)}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();hideCSugg()}});
 $('csugg').addEventListener('mousedown',e=>e.preventDefault());
 $('csugg').addEventListener('click',e=>{const d=e.target.closest('[data-i]');if(d)pickSetCard(+d.dataset.i)});
@@ -706,6 +719,7 @@ if(!ls.vg){ls.view='grid';ls.vg=1;saveLs()}
 // Small pictures (3 per row on phones) is the default once; a later choice is remembered.
 if(!ls.vs){if(ls.view==='grid')ls.view='small';ls.vs=1;saveLs()}
 const setView=v=>{ls.view=v==='list'?'list':v==='small'?'small':'grid';document.querySelectorAll('#viewSeg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===ls.view)))};setView(ls.view);
+const qtyQ=new Map();
 let notFound=false,db=null,cards=new Map(),prices=new Map(),hist=[],status=null,loaded=false,editing=null,undo=null;
 
 const tpEur=p=>p&&p.tp&&p.tp.eur>0?p.tp.eur:null;
@@ -887,7 +901,7 @@ $('undoBtn').onclick=async()=>{const f=undo;undo=null;$('toast').classList.remov
 // Dragon Ball catalogue (db.js, ~230 KB): loaded only when adding or editing a card, and once. It is merged into
 // the same lists as Pokémon and Riftbound (SETS, CARDS, PRINTED), so search and validation work the same way.
 let dbLoad=null;
-function loadDb(){if(dbLoad)return dbLoad;dbLoad=new Promise(ok=>{const sc=document.createElement('script');sc.src='db.js?v='+(window.DB_VER||'1');sc.async=true;
+function loadDb(){if(dbLoad)return dbLoad;dbLoad=new Promise(ok=>{const sc=document.createElement('script');sc.src='db.js?v='+Math.floor(Date.now()/864e5);sc.async=true;
   sc.onload=()=>{try{const R=DB_R,C=typeof CARDS==='object'&&CARDS?CARDS:(window.CARDS={}),P=typeof PRINTED==='object'&&PRINTED?PRINTED:(window.PRINTED={});
       for(const st of DB_SETS){if(setById.has(st[0]))continue;SETS_.push(st);setById.set(st[0],st);labelToSet.set(setLabel(st),st);SIDX.push(fold(st.join(' ')));
         const rows=DB_CARDS[st[0]]||[];C[st[0]]=rows.map(r=>[r[0],r[1],R[r[2]]||'']);const pr=P[st[0]]={};for(const r of rows)pr[r[0]]=[r[0].split('~')[0],r[3]||null]}
@@ -898,7 +912,7 @@ function loadDb(){if(dbLoad)return dbLoad;dbLoad=new Promise(ok=>{const sc=docum
 // [printed number (~n for repeats), name, Cardmarket product or 0, CardTrader blueprint].
 let paLoad=null;
 const isPa=c=>/^ct\d+$/.test(String(c&&c.setId||''));
-function loadPa(){if(paLoad)return paLoad;paLoad=new Promise(ok=>{const sc=document.createElement('script');sc.src='pka.js?v='+(window.PA_VER||'1');sc.async=true;
+function loadPa(){if(paLoad)return paLoad;paLoad=new Promise(ok=>{const sc=document.createElement('script');sc.src='pka.js?v='+Math.floor(Date.now()/864e5);sc.async=true;
   sc.onload=()=>{try{const C=typeof CARDS==='object'&&CARDS?CARDS:(window.CARDS={}),P=typeof PRINTED==='object'&&PRINTED?PRINTED:(window.PRINTED={});
       for(const st of PA_SETS){if(setById.has(st[0]))continue;SETS_.push(st);setById.set(st[0],st);labelToSet.set(setLabel(st),st);SIDX.push(fold(st.join(' ')));
         const rows=PA_CARDS[st[0]]||[];C[st[0]]=rows.map(r=>[r[0],r[1]]);const pr=P[st[0]]={};for(const r of rows)pr[r[0]]=[r[0].split('~')[0],r[2]||null]}
@@ -988,8 +1002,13 @@ $('listWrap').addEventListener('click',async e=>{
   if(document.documentElement.classList.contains('ro'))return;
   if(b.dataset.e)return openDlg(c);
   const {id:_,...body}=c,q=Math.max(1,+c.qty||1),ref=db.collection('cards').doc(id),back=async()=>{try{await ref.set(body)}catch(err){toast('No se pudo deshacer.')}};
-  if(b.dataset.p||q>1){const n=b.dataset.p?q+1:q-1;b.disabled=true;
-    try{await ref.set({...body,qty:n});toast('“'+c.name+'”: ahora tienes '+n+'.',back)}catch(err){toast('No se pudo cambiar la cantidad.')}finally{b.disabled=false}
+  if(b.dataset.p||q>1){const n=b.dataset.p?q+1:q-1;
+    // Optimistic: the local quantity changes at once (so a quick second click builds on the first) and writes of one card go one after another.
+    c.qty=n;render();
+    const run=(qtyQ.get(id)||Promise.resolve()).then(async()=>{
+      try{await ref.set({...body,qty:n});toast('“'+c.name+'”: ahora tienes '+n+'.',back)}
+      catch(err){console.error(err);if(c.qty===n)c.qty=q;render();toast('No se pudo cambiar la cantidad.')}});
+    qtyQ.set(id,run);run.then(()=>{if(qtyQ.get(id)===run)qtyQ.delete(id)});
     return}
   try{await ref.delete();toast('“'+c.name+'” quitada.',back)}
   catch(err){toast('No se pudo quitar la carta.')}
@@ -1029,11 +1048,14 @@ const syncTheme=()=>{const l=document.documentElement.dataset.theme==='light';do
 document.querySelectorAll('.themeBtn').forEach(b=>b.addEventListener('click',()=>{const t=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=t;try{localStorage.setItem('tcg-theme',t)}catch(e){}const mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.content=t==='light'?'#ececf0':'#050506';syncTheme();if(typeof draw==='function')try{draw()}catch(e){}}));syncTheme();
 render();renderStatus();
 (async()=>{
-  db=await openDb();
-  if(db==='landing'){db=null;return}
-  if(!db){loaded=true;notFound=true;$('listWrap').innerHTML='<div class="state">No hay ninguna colección pública con ese nombre de usuario. <a href="'+esc(BASE)+'">Volver al inicio</a></div>';renderStatus();return}
   const timer=setTimeout(()=>{if(!loaded)$('listWrap').innerHTML='<div class="state">Tu colección tarda en llegar. Comprueba la conexión; la página seguirá intentándolo.</div>'},10000);
-  const fail=e=>{clearTimeout(timer);loaded=true;$('listWrap').innerHTML='<div class="state">No se pudo leer la colección ('+esc(e&&e.code||'error')+').</div>';renderStatus()};
+  try{db=await openDb()}
+  catch(e){console.error(e);clearTimeout(timer);db=null;loaded=true;notFound=true;
+    $('listWrap').innerHTML='<div class="state">No se pudo conectar con tu colección. Comprueba la conexión a internet. <button type="button" id="retryBtn">Reintentar</button></div>';
+    $('retryBtn').onclick=()=>location.reload();renderStatus();return}
+  if(db==='landing'){clearTimeout(timer);db=null;return}
+  if(!db){clearTimeout(timer);loaded=true;notFound=true;$('listWrap').innerHTML='<div class="state">No hay ninguna colección pública con ese nombre de usuario. <a href="'+esc(BASE)+'">Volver al inicio</a></div>';renderStatus();return}
+  const fail=e=>{console.error(e);clearTimeout(timer);if(loaded)return;loaded=true;$('listWrap').innerHTML='<div class="state">No se pudo leer la colección ('+esc(e&&e.code||'error')+').</div>';renderStatus()};
   db.collection('cards').onSnapshot(s=>{cards=new Map(s.docs.map(d=>[d.id,{id:d.id,...d.data()}]));if(!s.metadata.fromCache){clearTimeout(timer);loaded=true}if(loaded||s.size){loaded=true;render();renderStatus()}},fail);
   db.collection('prices').onSnapshot(s=>{prices=new Map(s.docs.map(d=>[d.id,d.data()]));render();if(GAME()!=='all')draw()},()=>{});
   db.doc('meta/status').onSnapshot(s=>{status=s.exists?s.data():null;renderStatus()},()=>{});

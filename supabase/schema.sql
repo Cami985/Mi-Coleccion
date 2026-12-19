@@ -1,3 +1,6 @@
+-- IMPORTANTE: justo después de este archivo hay que ejecutar privacidad.sql. Este archivo activa la seguridad pero
+-- no crea la regla para LEER: hasta que se ejecute privacidad.sql, nadie (ni tú) verá sus cartas ni su perfil.
+-- Orden completo: schema.sql → privacidad.sql → validacion.sql → limites.sql (los demás, cuando quieras).
 -- TCG: tablas y seguridad (pegar entero en Supabase → SQL Editor → Run, y después privacidad.sql)
 
 -- Perfil de cada usuario: si su colección se puede ver públicamente y con qué nombre corto
