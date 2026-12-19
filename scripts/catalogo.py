@@ -40,7 +40,7 @@ def block(text, name, opener, closer):
     """Returns (start, end) of the JSON literal of `const NAME=...;` in text."""
     m = re.search(r"const %s=" % name, text)
     if not m:
-        raise SystemExit(f"No encuentro {name}")
+        raise RuntimeError(f"No encuentro {name}")
     start = m.end()
     assert text[start] == opener
     depth, i, instr = 0, start, False
@@ -60,7 +60,7 @@ def block(text, name, opener, closer):
             if depth == 0:
                 return start, i + 1
         i += 1
-    raise SystemExit(f"{name} sin cerrar")
+    raise RuntimeError(f"{name} sin cerrar")
 
 
 def load(text, name, opener, closer):
@@ -194,7 +194,7 @@ def ct_get(path):
                 return json.load(r)
         except urllib.error.HTTPError as e:
             if e.code == 401:
-                raise SystemExit("Falta CARDTRADER_TOKEN o no es válido")
+                raise RuntimeError("Falta CARDTRADER_TOKEN o no es válido")
             if i == 2:
                 raise
         except Exception:
@@ -385,9 +385,14 @@ def asia(added):
 if __name__ == "__main__":
     added = []
     changed = False
+    failed = []
     for part in (pokemon, riftbound, dragonball, asia):
         try:
             changed = part(added) or changed
         except Exception as e:  # one source down must not block the other
             print(f"Aviso: {part.__name__} no se pudo actualizar: {e}", file=sys.stderr)
+            failed.append(part.__name__)
     print("\n".join(added) if added else "El catálogo ya estaba al día.")
+    if failed:
+        print("Partes con error: " + ", ".join(failed), file=sys.stderr)
+        sys.exit(1)  # job goes red, but the parts that worked were already written

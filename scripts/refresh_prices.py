@@ -23,6 +23,21 @@ TCGDEX = "https://api.tcgdex.net/v2/en"
 CM = "https://downloads.s3.cardmarket.com/productCatalog/"
 UA = {"User-Agent": "pokemon-collection-refresher"}
 _cache = {}
+FAILED = set()  # sources that failed transiently in this run (not "not found"): their cards must keep their old price
+
+def warn(*a):
+    print(*a, file=sys.stderr)
+
+def retry_wait(e, i):
+    """Seconds to wait before retry i if error e is transient, else None (definitive failure)."""
+    if isinstance(e, urllib.error.HTTPError):
+        if e.code == 429:
+            try:
+                return min(int(e.headers.get("Retry-After") or 0), 60) or 3 * (i + 1)
+            except ValueError:
+                return 3 * (i + 1)
+        return 2 * (i + 1) if e.code >= 500 else None
+    return 2 * (i + 1)  # timeouts, URLError, connection resets, bad JSON
 
 # CardTrader: per-language offers. The token is the user's own, kept only on this PC
 # (env CARDTRADER_TOKEN or the file ~/.cardtrader_token); without it this part is skipped.
@@ -54,9 +69,11 @@ def ct_offers(token, bp, lang):
                 continue
             if e.code == 401:
                 raise SystemExit("La clave de CardTrader no es válida")
+            FAILED.add("ctoffers:%s" % bp)
             return None
         except Exception:
             time.sleep(2)
+    FAILED.add("ctoffers:%s" % bp)
     return None
 
 def ct_get(token, path):
@@ -64,12 +81,30 @@ def ct_get(token, path):
     if key in _cache:
         return _cache[key]
     req = urllib.request.Request("https://api.cardtrader.com/api/v2" + path, headers={**UA, "Authorization": "Bearer " + token})
-    try:
-        with urllib.request.urlopen(req, timeout=90) as r:
-            _cache[key] = json.load(r)
-    except Exception:
-        _cache[key] = None
-    return _cache[key]
+    for i in range(4):
+        try:
+            with urllib.request.urlopen(req, timeout=90) as r:
+                _cache[key] = json.load(r)
+                return _cache[key]
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                _cache[key] = None  # definitive: not found
+                return None
+            if e.code == 401:
+                raise SystemExit("La clave de CardTrader no es válida")
+            w = retry_wait(e, i)
+            if w is None:
+                warn("CardTrader %s: HTTP %s" % (path, e.code))
+                break
+            if i < 3:
+                time.sleep(w)
+        except Exception as e:
+            warn("CardTrader %s: %s (intento %d)" % (path, e, i + 1))
+            if i < 3:
+                time.sleep(2 * (i + 1))
+    warn("CardTrader %s: sin respuesta, se reintentará más tarde" % path)
+    FAILED.add(key)
+    return None  # transient failure: not cached
 
 def ct_blueprint_by_cm(token, pid, set_id):
     """Fallback when TCGdex has no CardTrader id: find the CardTrader expansion with the
@@ -144,8 +179,9 @@ def ecb_rates():
                 xml = r.read().decode("utf8")
             for cur, rate in re.findall(r"currency=['\"](\w+)['\"]\s+rate=['\"]([\d.]+)['\"]", xml):
                 rates[cur] = float(rate)
-        except Exception:
-            pass
+        except Exception as e:
+            warn("BCE: no se pudieron leer los tipos de cambio (%s)" % e)
+            FAILED.add("ecb")
         _cache["ecb"] = rates
     return _cache["ecb"]
 
@@ -174,9 +210,12 @@ def fetch(url):
             if e.code == 404:
                 _cache[url] = None
                 return None
+            warn("fetch %s: HTTP %s" % (url, e.code))
             time.sleep(2)
-        except Exception:
+        except Exception as e:
+            warn("fetch %s: %s" % (url, e))
             time.sleep(2)
+    FAILED.add(url)
     return None
 
 def norm(n):
@@ -385,6 +424,8 @@ def rb_data():
         d = fetch(RB_API) or {"names": [], "data": []}
         rows = [dict(zip(d["names"], r)) for r in d["data"]]
         fx = usd_eur()
+        if not g["priceGuides"]:
+            FAILED.add("rb")
         _cache["rb"] = ({x["idProduct"]: x for x in g["priceGuides"]}, {x["idProduct"]: x for x in pr["products"]},
                         {r["id"].upper(): r for r in rows}, {int(r["cmid"]): r for r in rows if r.get("cmid")},
                         g.get("createdAt"), fx)
@@ -421,7 +462,9 @@ def rb_ct_price(token, bp, c):
     try:
         with urllib.request.urlopen(urllib.request.Request(url, headers={**UA, "Authorization": "Bearer " + token}), timeout=90) as r:
             offers = json.load(r).get(str(bp), [])
-    except Exception:
+    except Exception as e:
+        warn("CardTrader blueprint %s: %s" % (bp, e))
+        FAILED.add("ctoffers:%s" % bp)
         return {"err": "CardTrader no respondió"}
     want = (LANG.get(c.get("lang")) or "").lower()
     mine = COND.get(c.get("cond"), 1)
@@ -532,6 +575,8 @@ def db_data():
     if "db" not in _cache:
         g = fetch(CM + "priceGuide/price_guide_13.json") or {"priceGuides": []}
         pr = fetch(CM + "productList/products_singles_13.json") or {"products": []}
+        if not g["priceGuides"]:
+            FAILED.add("db")
         _cache["db"] = ({x["idProduct"]: x for x in g["priceGuides"]}, {x["idProduct"]: x for x in pr["products"]},
                         g.get("createdAt"))
     return _cache["db"]

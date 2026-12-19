@@ -18,6 +18,9 @@ jobs:
   catalogo:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -26,13 +29,28 @@ jobs:
       - name: Actualizar el catálogo
         env:
           CARDTRADER_TOKEN: ${{ secrets.CARDTRADER_TOKEN }}
-        run: python -I scripts/catalogo.py | tee resumen.txt
+        run: |
+          set -o pipefail
+          python -I scripts/catalogo.py | tee resumen.txt
       - name: Subir los cambios
+        # Also after a failed part: the parts that worked are still saved (the job stays red).
+        if: ${{ !cancelled() }}
         run: |
           if git diff --quiet -- sets.js cards.js rb.js db.js pka.js && [ -z "$(git status --porcelain -- db.js pka.js)" ]; then echo "Sin cambios"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add sets.js cards.js rb.js db.js pka.js
-          git commit -m "Catálogo: sets y cartas nuevos" -m "$(cat resumen.txt)"
+          git commit -m "Catálogo: sets y cartas nuevos" -m "$(cat resumen.txt 2>/dev/null)"
           git pull --rebase
           git push
+      - name: Avisar por Telegram si el catálogo ha fallado
+        if: failure() && github.ref == 'refs/heads/main' && env.TELEGRAM_TOKEN != '' && env.TELEGRAM_CHAT_ID != ''
+        env:
+          URL_RUN: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          texto=$(printf '⚠️ La actualización semanal del catálogo ha fallado (o una de sus partes).\n\nLo que sí se pudo actualizar se ha guardado igualmente.\nPulsa el botón para repetirla. Si vuelve a fallar, pásale este enlace a tu agente:\n%s' "$URL_RUN")
+          curl -sS -o /dev/null -w "Telegram: HTTP %{http_code}\n" --fail-with-body \
+            "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" --data-urlencode "text=${texto}" \
+            --data-urlencode 'reply_markup={"inline_keyboard":[[{"text":"📚 Repetir el catálogo","callback_data":"fix:catalogo"}]]}' \
+            -d disable_web_page_preview=true

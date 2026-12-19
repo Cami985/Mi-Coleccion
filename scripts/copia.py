@@ -49,14 +49,19 @@ def accounts():
 
 
 def files(bucket, prefix=""):
-    out = []
-    for item in call("POST", f"/storage/v1/object/list/{bucket}", {"prefix": prefix, "limit": 10000}) or []:
-        path = f"{prefix}{item['name']}"
-        if item.get("id") is None:  # folder
-            out += files(bucket, path + "/")
-        else:
-            out.append({"path": path, "size": (item.get("metadata") or {}).get("size")})
-    return out
+    out, offset, size = [], 0, 1000
+    while True:  # Storage caps each page, so walk it with offset
+        page = call("POST", f"/storage/v1/object/list/{bucket}",
+                    {"prefix": prefix, "limit": size, "offset": offset, "sortBy": {"column": "name", "order": "asc"}}) or []
+        for item in page:
+            path = f"{prefix}{item['name']}"
+            if item.get("id") is None:  # folder
+                out += files(bucket, path + "/")
+            else:
+                out.append({"path": path, "size": (item.get("metadata") or {}).get("size")})
+        if len(page) < size:
+            return out
+        offset += size
 
 
 copia = {
@@ -70,8 +75,9 @@ out = Path(sys.argv[1])
 (out / "imagenes").mkdir(parents=True, exist_ok=True)
 (out / "datos.json").write_text(json.dumps(copia, ensure_ascii=False), encoding="utf8")
 for f in copia["imagenes"]:
-    dest = (out / "imagenes" / f["path"]).resolve()
-    if not str(dest).startswith(str((out / "imagenes").resolve())):
+    base = (out / "imagenes").resolve()
+    dest = (base / f["path"]).resolve()
+    if not dest.is_relative_to(base):
         continue  # never write outside the folder
     dest.parent.mkdir(parents=True, exist_ok=True)
     req = urllib.request.Request(f"{URL}/storage/v1/object/img/{urllib.parse.quote(f['path'])}", headers=H)

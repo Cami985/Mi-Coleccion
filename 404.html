@@ -7,6 +7,7 @@
 (function(){var gh=/\.github\.io$/i.test(location.hostname),
   m=gh?location.pathname.match(/^(\/[^\/]+\/)([^\/]+)\/?$/):location.pathname.match(/^(\/)([^\/]+)\/?$/),
   home=gh?(location.pathname.match(/^\/[^\/]+\//)||['/'])[0]:'/';
-  if(m&&!/\.[a-z0-9]+$/i.test(m[2]))location.replace(m[1]+'?u='+encodeURIComponent(decodeURIComponent(m[2]))+location.hash);
+  var u=null;if(m&&!/\.[a-z0-9]+$/i.test(m[2])){try{u=decodeURIComponent(m[2])}catch(e){u=null}}
+  if(u!==null)location.replace(m[1]+'?u='+encodeURIComponent(u)+location.hash);
   else document.addEventListener('DOMContentLoaded',function(){document.body.innerHTML='<p>Esta página no existe. <a style="color:#f2f2f4" href="'+home+'">Ir al inicio</a></p>'})})();
 </script></head><body></body></html>

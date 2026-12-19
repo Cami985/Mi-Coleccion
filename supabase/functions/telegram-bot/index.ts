@@ -219,9 +219,16 @@ async function ultimoInforme(): Promise<Respuesta> {
   // Los comentarios salen del más antiguo al más nuevo: pide la última página.
   const total = issues[0].comments ?? 0;
   if (!total) return "Todavía no hay ningún informe.";
-  const pagina = Math.ceil(total / 100);
-  const comentarios = await (await github(`/issues/${num}/comments?per_page=100&page=${pagina}`)).json();
-  const c = comentarios[comentarios.length - 1];
+  // Only comments posted by the audit workflow (GITHUB_TOKEN => github-actions[bot]); ignore anyone else's.
+  // Walk pages from the newest (last) one backwards until one of them has a matching comment.
+  const ultimaPagina = Math.ceil(total / 100);
+  let c: any = null;
+  for (let pagina = ultimaPagina; pagina >= 1 && pagina > ultimaPagina - 5 && !c; pagina--) {
+    const comentarios = await (await github(`/issues/${num}/comments?per_page=100&page=${pagina}`)).json();
+    if (!Array.isArray(comentarios)) break;
+    c = [...comentarios].reverse().find((x: any) => x?.user?.login === "github-actions[bot]") ?? null;
+  }
+  if (!c) return "Todavía no hay ningún informe.";
   const cuerpo = String(c.body);
   // Arreglos que la auditoría dejó al final del informe, en un comentario oculto.
   let botones: { id: string; texto: string }[] = [];
